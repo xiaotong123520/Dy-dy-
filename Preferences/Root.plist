@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><array>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>DYNext</string><key>footerText</key><string>独立开源插件，当前为开发脚手架。</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>启用 DYNext</string><key>key</key><string>com.luotong.dynext.enabled</string><key>default</key><true/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>被动网络审计</string><key>key</key><string>com.luotong.dynext.networkAudit.enabled</string><key>default</key><false/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>隐私</string><key>footerText</key><string>不采集 Cookie、Token、请求正文或设备标识，不上传审计数据。</string></dict>
+</array></plist>
