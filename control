@@ -1,0 +1,9 @@
+Package: com.luotong.dynext
+Name: DYNext
+Version: 0.1.0
+Architecture: iphoneos-arm
+Description: Modular privacy-first Douyin iOS tweak scaffold.
+Maintainer: DYNext Contributors
+Author: DYNext Contributors
+Section: Tweaks
+Depends: mobilesubstrate, preferenceloader
