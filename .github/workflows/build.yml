@@ -1,0 +1,27 @@
+name: Build DYNext
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: [rootless, rootful]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Theos
+        uses: Randomblock1/theos-action@v1.3.4
+      - name: Build package
+        env:
+          THEOS_PACKAGE_SCHEME: ${{ matrix.scheme }}
+        run: make clean package
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: DYNext-${{ matrix.scheme }}
+          path: packages/*.deb
+          if-no-files-found: error
