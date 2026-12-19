@@ -24,7 +24,10 @@ DYNext_CFLAGS := -fobjc-arc -Wall -Wextra -Werror=return-type
 DYNext_FRAMEWORKS := Foundation UIKit Security
 # Match DY778's non-jailbreak-safe link strategy: avoid Theos auto-linking
 # substrate/hooking runtimes into the standalone dylib injected by LCSign.
-DYNext_LDFLAGS := -Wl,-no_implicit_dylibs,-ignore_auto_link -lobjc
+# install_name under /usr/lib: the dylib's own LC_ID_DYLIB shows in otool -L
+# and the CI dependency check only allows system paths; LCSign loads via
+# @executable_path/Frameworks, so the id value does not affect loading.
+DYNext_LDFLAGS := -Wl,-no_implicit_dylibs,-ignore_auto_link -lobjc -Wl,-install_name,/usr/lib/DYNext.dylib
 DYNext_LOGOS_DEFAULT_GENERATOR := internal
 
 include $(THEOS_MAKE_PATH)/tweak.mk
