@@ -3,7 +3,7 @@
 
 static NSString * const DYLicenseDomain = @"com.luotong.dynext";
 static NSString * const DYLicenseTokenKey = @"com.luotong.dynext.license.token";
-static NSString * const DYLicensePublicKey = @"MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyKRtRf1N6iuh+0uEbWmqlXebbYHicrK2YT0XKkF1hTpeDMzMbIAFYtH9ss6uvWA2Q2N3ecqi2BqF0iTrr7lXzIQW8OBC6EadsWiJkYrvLKTa41zNCSgya2ocAQtpOWHz04lpVkha+2iKZYmHX+0rwZ+2Zu/7B8j42k1DccVIjFmtk0GNVx6B7vW+uj9dCQiFjIq5SkXiRy7iK8zl+yFJYF96XOAv+MpEOXLPrh+TaAiuFpf1P9sNDllIFMTKr/kff/vBMwTnjd8zUzBKYty48Rb2sYOWVBS+gftF6LANuAMVgb4u/QpSg0PQC0Be3SBNA09usD5W95ncfFC3YMfKKQIDAQAB";
+static NSString * const DYLicensePublicKey = @"MIIBCgKCAQEAyKRtRf1N6iuh+0uEbWmqlXebbYHicrK2YT0XKkF1hTpeDMzMbIAFYtH9ss6uvWA2Q2N3ecqi2BqF0iTrr7lXzIQW8OBC6EadsWiJkYrvLKTa41zNCSgya2ocAQtpOWHz04lpVkha+2iKZYmHX+0rwZ+2Zu/7B8j42k1DccVIjFmtk0GNVx6B7vW+uj9dCQiFjIq5SkXiRy7iK8zl+yFJYF96XOAv+MpEOXLPrh+TaAiuFpf1P9sNDllIFMTKr/kff/vBMwTnjd8zUzBKYty48Rb2sYOWVBS+gftF6LANuAMVgb4u/QpSg0PQC0Be3SBNA09usD5W95ncfFC3YMfKKQIDAQAB";
 
 @implementation DYLicenseManager
 + (instancetype)shared {
