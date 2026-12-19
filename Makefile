@@ -7,6 +7,7 @@ include $(THEOS)/makefiles/common.mk
 TWEAK_NAME := DYNext
 DYNext_FILES := Sources/DYNext.x \
     Sources/Core/DYConfiguration.m \
+    Sources/Core/DYLicenseManager.m \
     Sources/Core/DYModuleRegistry.m \
     Sources/Modules/DYNetworkAudit.m \
     Sources/Modules/DYThemeModule.xm \
@@ -14,7 +15,7 @@ DYNext_FILES := Sources/DYNext.x \
     Sources/Modules/DYCommentCopyModule.xm \
     Sources/Modules/DYContentFilterModule.xm
 DYNext_CFLAGS := -fobjc-arc -Wall -Wextra -Werror=return-type
-DYNext_FRAMEWORKS := Foundation UIKit
+DYNext_FRAMEWORKS := Foundation UIKit Security
 DYNext_LOGOS_DEFAULT_GENERATOR := internal
 
 include $(THEOS_MAKE_PATH)/tweak.mk
