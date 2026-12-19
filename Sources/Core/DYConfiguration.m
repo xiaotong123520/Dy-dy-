@@ -9,7 +9,7 @@ static NSString * const DYPreferencesDomain = @"com.luotong.dynext";
         @"com.luotong.dynext.enabled": @YES,
         @"com.luotong.dynext.networkAudit.enabled": @NO,
         @"com.luotong.dynext.theme.enabled": @NO,
-        @"com.luotong.dynext.theme.accent": @"5B7CFA",
+        @"com.luotong.dynext.theme.accent": @"5B7CFA",\n        @"com.luotong.dynext.appearance.enabled": @NO,\n        @"com.luotong.dynext.material.navigation": @NO,\n        @"com.luotong.dynext.material.tabbar": @NO,
         @"com.luotong.dynext.comment.copyClean": @NO,
         @"com.luotong.dynext.filter.sponsored": @NO,
         @"com.luotong.dynext.filter.commerce": @NO
