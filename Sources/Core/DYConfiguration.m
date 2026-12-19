@@ -10,7 +10,9 @@ static NSString * const DYPreferencesDomain = @"com.luotong.dynext";
         @"com.luotong.dynext.networkAudit.enabled": @NO,
         @"com.luotong.dynext.theme.enabled": @NO,
         @"com.luotong.dynext.theme.accent": @"5B7CFA",
-        @"com.luotong.dynext.comment.copyClean": @NO
+        @"com.luotong.dynext.comment.copyClean": @NO,
+        @"com.luotong.dynext.filter.sponsored": @NO,
+        @"com.luotong.dynext.filter.commerce": @NO
     }];
 }
 + (BOOL)boolForKey:(NSString *)key {
