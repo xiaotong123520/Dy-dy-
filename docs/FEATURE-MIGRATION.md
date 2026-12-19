@@ -10,13 +10,16 @@
 | Comments | Remove author prefix from native copy result | Experimental | Confirm target class/method on each app build |
 | Content | Hide explicitly identified sponsored cards | Experimental | Verify accessibility identifiers on target build |
 | Content | Hide explicitly identified commerce cards | Experimental | Verify identifiers and ensure no ordinary content is hidden |
+| Backup | Export/import allowlisted local settings JSON | Implemented | Test malformed files, unknown keys, and iPad share/picker UI |
 | Privacy | Local passive audit status | Scaffold | Must not capture request data or upload |
 | Home/video UI | Layout, progress and presentation | Planned | Version-specific UI regression |
 | Profile | Display and tab customization | Planned | No profile scraping |
 | Chat | Appearance and local display helpers | Planned | No message harvesting |
 | Live | Display overlays and presentation controls | Planned | No automated engagement |
+| Danmaku | Local color and style presentation | Planned | Rendering regression |
+| Floating controls | User-positioned speed/clear-screen controls | Planned | Gesture, safe-area and persistence tests |
 | Media | User-initiated save/export helpers | Planned | Respect permissions and creator rights |
-| Backup | Export/import local plugin settings | Planned | Validate schema and never include account secrets |
+| Download parser | User-provided resource parser | Planned | Strict URL validation; no credential forwarding |
 | Compatibility | Version gates and graceful disable | In progress | Fail closed on unknown app versions |
 | Account automation | Automated follow/like/bulk actions | Excluded | No silent account actions |
 | Authorization | License and entitlement bypass/spoofing | Excluded | No bypass or spoofing |
