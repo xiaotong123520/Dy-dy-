@@ -174,6 +174,94 @@ static void DYNextPresentSettings(UIViewController *source) {
     [top presentViewController:navigation animated:YES completion:nil];
 }
 
+// Preserve DYNext's row when DPOHarvester (used by plugin settings aggregators)
+// collects the host settings list. This mirrors the guarded integration used by
+// DY778 and is a no-op when DPOHarvester or its expected selectors are absent.
+static char DYNextStorageType(const char *type) {
+    while (type && *type && strchr("rnNoORV", *type)) type++;
+    return type ? *type : 0;
+}
+
+static IMP DYNextStorageMethod(Class cls, SEL selector, char result, const char *arguments) {
+    Method method = class_getClassMethod(cls, selector);
+    if (!method) return NULL;
+    NSMethodSignature *signature = [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(method)];
+    char actual = DYNextStorageType(signature.methodReturnType);
+    if (result == 'B' ? (actual != 'B' && actual != 'c') : actual != result) return NULL;
+    if (signature.numberOfArguments != strlen(arguments) + 2) return NULL;
+    for (NSUInteger i = 0; arguments[i]; i++) {
+        actual = DYNextStorageType([signature getArgumentTypeAtIndex:i + 2]);
+        if (arguments[i] == 'B' ? (actual != 'B' && actual != 'c') : actual != arguments[i]) return NULL;
+    }
+    return method_getImplementation(method);
+}
+
+static BOOL DYNextStorageContains(NSArray *sections, NSString *identifier) {
+    for (id section in sections) {
+        id items = DYNextRead(section, @"itemArray");
+        if (![items isKindOfClass:NSArray.class]) continue;
+        for (id item in items) {
+            if ([DYNextRead(item, @"identifier") isEqual:identifier]) return YES;
+        }
+    }
+    return NO;
+}
+
+static NSArray *DYNextStorageSections(id viewModel, NSArray *sections) {
+    if (!NSThread.isMainThread || !viewModel || ![sections isKindOfClass:NSArray.class]) return sections;
+    Class harvester = NSClassFromString(@"DPOHarvester");
+    if (!harvester || !DYNextStorageContains(sections, @"DYNext.Settings")) return sections;
+
+    IMP process = DYNextStorageMethod(harvester, NSSelectorFromString(@"handleMainViewModel:sections:"), '@', "@@");
+    IMP known = DYNextStorageMethod(harvester, NSSelectorFromString(@"isCollectedIdentifier:"), 'B', "@");
+    IMP request = DYNextStorageMethod(harvester, NSSelectorFromString(@"setForceNextHarvest:"), 'v', "B");
+    if (!process || !known || !request) return sections;
+
+    static BOOL processing = NO;
+    if (processing) return sections;
+    processing = YES;
+
+    id ownSection = nil;
+    NSArray *ownItems = nil;
+    for (id section in sections) {
+        if (DYNextStorageContains(@[section], @"DYNext.Settings")) {
+            ownSection = section;
+            ownItems = [DYNextRead(section, @"itemArray") copy];
+            break;
+        }
+    }
+
+    BOOL forced = NO;
+    @try {
+        if (!((BOOL (*)(id, SEL, id))known)(harvester, NSSelectorFromString(@"isCollectedIdentifier:"), @"DYNext.Settings")) {
+            forced = YES;
+            ((void (*)(id, SEL, BOOL))request)(harvester, NSSelectorFromString(@"setForceNextHarvest:"), YES);
+        }
+        id result = ((id (*)(id, SEL, id, id))process)(harvester, NSSelectorFromString(@"handleMainViewModel:sections:"), viewModel, sections);
+        if ([result isKindOfClass:NSArray.class] &&
+            DYNextStorageContains(result, @"com.dpo.pluginnest.entry") &&
+            !DYNextStorageContains(result, @"DYNext.Settings") &&
+            ((BOOL (*)(id, SEL, id))known)(harvester, NSSelectorFromString(@"isCollectedIdentifier:"), @"DYNext.Settings")) {
+            return result;
+        }
+    } @catch (__unused NSException *exception) {
+    } @finally {
+        if (forced) {
+            @try {
+                ((void (*)(id, SEL, BOOL))request)(harvester, NSSelectorFromString(@"setForceNextHarvest:"), NO);
+            } @catch (__unused NSException *exception) {
+            }
+        }
+        processing = NO;
+    }
+
+    if (ownSection && ownItems) {
+        @try { [ownSection setValue:ownItems forKey:@"itemArray"]; }
+        @catch (__unused NSException *exception) {}
+    }
+    return sections;
+}
+
 static BOOL gDYNextSettingsInsertLogged = NO;
 static BOOL gDYNextSettingsSkipLogged = NO;
 static BOOL gDYNextSettingsModelClassMissingLogged = NO;
@@ -276,7 +364,7 @@ static id DYNextSettingsSections(id owner, SEL selector) {
               hasAccountSection, controller ? NSStringFromClass([controller class]) : @"(nil)", isSearching);
         gDYNextSettingsInsertLogged = YES;
     }
-    return result;
+    return DYNextStorageSections(owner, result);
 }
 
 static UIImage *DYNextSettingsEntryIcon(void) {
