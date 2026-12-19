@@ -6,6 +6,7 @@ include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME := DYNext
 DYNext_FILES := Sources/DYNext.x \
+    Sources/Integration/DYInAppSettingsEntry.xm \
     Sources/Core/DYConfiguration.m \
     Sources/Core/DYLicenseManager.m \
     Sources/Core/DYDeviceIdentity.m \
