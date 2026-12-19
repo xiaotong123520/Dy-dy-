@@ -136,8 +136,21 @@ static void DYNextViewDidAppear(id self, SEL selector, BOOL animated) {
             SEL selector = @selector(viewDidAppear:);
             Method method = class_getInstanceMethod(cls, selector);
             if (!method) return;
-            DYNextOriginalViewDidAppear = (void (*)(id, SEL, BOOL))method_getImplementation(method);
-            method_setImplementation(method, (IMP)DYNextViewDidAppear);
+            IMP original = method_getImplementation(method);
+            const char *types = method_getTypeEncoding(method);
+            unsigned int count = 0;
+            Method *ownMethods = class_copyMethodList(cls, &count);
+            BOOL ownsSelector = NO;
+            for (unsigned int i = 0; i < count; i++) {
+                if (method_getName(ownMethods[i]) == selector) { ownsSelector = YES; break; }
+            }
+            free(ownMethods);
+            DYNextOriginalViewDidAppear = (void (*)(id, SEL, BOOL))original;
+            if (ownsSelector) {
+                method_setImplementation(method, (IMP)DYNextViewDidAppear);
+            } else {
+                class_addMethod(cls, selector, (IMP)DYNextViewDidAppear, types);
+            }
         });
     }
 }
