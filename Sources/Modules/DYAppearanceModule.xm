@@ -57,7 +57,9 @@ static BOOL DYAppearanceEnabled(void) {
             appearance.backgroundColor = UIColor.secondarySystemBackgroundColor;
         }
         self.standardAppearance = appearance;
-        self.scrollEdgeAppearance = appearance;
+        if (@available(iOS 15.0, *)) {
+            self.scrollEdgeAppearance = appearance;
+        }
     }
 }
 %end
