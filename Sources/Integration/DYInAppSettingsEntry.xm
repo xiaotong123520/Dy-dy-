@@ -372,14 +372,22 @@ static BOOL DYNextInstallSettingsCellHook(void) {
         return NO;
     }
 
-    IMP current = method_getImplementation(method);
-    if (current == (IMP)DYNextSettingsCellUpdate) {
+    @synchronized (cellClass) {
+        IMP current = method_getImplementation(method);
+        if (current == (IMP)DYNextSettingsCellUpdate) {
+            gDYNextSettingsCellHookInstalled = YES;
+            return YES;
+        }
+        gDYNextOriginalCellUpdate = (void (*)(id, SEL))current;
+        // If updateSubviews is inherited, add an override on this class instead
+        // of replacing the superclass implementation for every settings cell.
+        if (!class_addMethod(cellClass, selector, (IMP)DYNextSettingsCellUpdate,
+                             method_getTypeEncoding(method))) {
+            Method localMethod = class_getInstanceMethod(cellClass, selector);
+            method_setImplementation(localMethod, (IMP)DYNextSettingsCellUpdate);
+        }
         gDYNextSettingsCellHookInstalled = YES;
-        return YES;
     }
-    gDYNextOriginalCellUpdate = (void (*)(id, SEL))current;
-    method_setImplementation(method, (IMP)DYNextSettingsCellUpdate);
-    gDYNextSettingsCellHookInstalled = YES;
     if (!gDYNextSettingsCellHookLogged) {
         NSLog(@"[DYNext][SettingsEntry] cell hook installed: %@ -updateSubviews",
               NSStringFromClass(cellClass));
@@ -422,15 +430,23 @@ static BOOL DYNextInstallSettingsHook(void) {
         return NO;
     }
 
-    IMP current = method_getImplementation(method);
-    if (current == (IMP)DYNextSettingsSections) {
-        gDYNextSettingsHookInstalled = YES;
-        return YES;
-    }
+    @synchronized (cls) {
+        IMP current = method_getImplementation(method);
+        if (current == (IMP)DYNextSettingsSections) {
+            gDYNextSettingsHookInstalled = YES;
+            return YES;
+        }
 
-    gDYNextOriginalSections = current;
-    method_setImplementation(method, (IMP)DYNextSettingsSections);
-    gDYNextSettingsHookInstalled = YES;
+        gDYNextOriginalSections = current;
+        // Match DY778's safe hook installation: class_addMethod first prevents
+        // an inherited selector from being replaced on its superclass.
+        if (!class_addMethod(cls, selector, (IMP)DYNextSettingsSections,
+                             method_getTypeEncoding(method))) {
+            Method localMethod = class_getInstanceMethod(cls, selector);
+            method_setImplementation(localMethod, (IMP)DYNextSettingsSections);
+        }
+        gDYNextSettingsHookInstalled = YES;
+    }
     if (!gDYNextSettingsHookLogged) {
         NSLog(@"[DYNext][SettingsEntry] model hook installed: %@ -sectionDataArray (%s)",
               NSStringFromClass(cls), method_getTypeEncoding(method));
