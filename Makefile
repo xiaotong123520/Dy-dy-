@@ -1,5 +1,8 @@
 TARGET := iphone:clang:16.5:14.0
-ARCHS := arm64 arm64e
+# Single arm64 slice (like DY778): runs on arm64e devices too, and avoids
+# fat-binary otool output tripping the CI dependency check. Restore
+# "arm64 arm64e" once the workflow dependency parser is fixed.
+ARCHS := arm64
 INSTALL_TARGET_PROCESSES := Aweme
 
 include $(THEOS)/makefiles/common.mk
