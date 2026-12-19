@@ -144,164 +144,120 @@ static IMP DYNextIMPFromValue(NSValue *value) {
 }
 @end
 
-static UITableView *DYNextFindTable(UIView *view) {
-    if ([view isKindOfClass:UITableView.class]) return (UITableView *)view;
-    for (UIView *child in view.subviews) {
-        UITableView *found = DYNextFindTable(child);
-        if (found) return found;
-    }
-    return nil;
+static id DYNextRead(id object, NSString *key) {
+    @try { return [object valueForKey:key]; }
+    @catch (__unused NSException *exception) { return nil; }
 }
 
-static void DYNextInstallEntry(UIViewController *controller) {
-    if (!controller.isViewLoaded || !controller.view.window) return;
-    UIView *existing = objc_getAssociatedObject(controller, kDYNextEntryKey);
-    if (existing && existing.superview) return;
-
-    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
-    button.frame = CGRectMake(0, 0, 320, 56);
-    button.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-    button.layer.cornerRadius = 10;
-    button.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-    button.contentEdgeInsets = UIEdgeInsetsMake(0, 16, 0, 16);
-    [button setTitle:@"DYNext                                      ›" forState:UIControlStateNormal];
-    [button setTitleColor:UIColor.labelColor forState:UIControlStateNormal];
-    button.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightRegular];
-
-    DYNextEntryTarget *target = [DYNextEntryTarget new];
-    objc_setAssociatedObject(button, kDYNextTargetKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(button, kDYNextOwnerKey, controller, OBJC_ASSOCIATION_ASSIGN);
-    [button addTarget:target action:@selector(open:) forControlEvents:UIControlEventTouchUpInside];
-
-    UITableView *table = DYNextFindTable(controller.view);
-    if (table) {
-        CGFloat width = MAX(table.bounds.size.width - 32, 240);
-        UIView *footer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, table.bounds.size.width, 72)];
-        button.frame = CGRectMake(16, 8, width, 56);
-        button.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-        [footer addSubview:button];
-        table.tableFooterView = footer;
-        objc_setAssociatedObject(controller, kDYNextEntryKey, footer, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    } else {
-        button.translatesAutoresizingMaskIntoConstraints = NO;
-        [controller.view addSubview:button];
-        [NSLayoutConstraint activateConstraints:@[
-            [button.leadingAnchor constraintEqualToAnchor:controller.view.safeAreaLayoutGuide.leadingAnchor constant:16],
-            [button.trailingAnchor constraintEqualToAnchor:controller.view.safeAreaLayoutGuide.trailingAnchor constant:-16],
-            [button.bottomAnchor constraintEqualToAnchor:controller.view.safeAreaLayoutGuide.bottomAnchor constant:-12],
-            [button.heightAnchor constraintEqualToConstant:56]
-        ]];
-        [controller.view bringSubviewToFront:button];
-        objc_setAssociatedObject(controller, kDYNextEntryKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
+static BOOL DYNextWrite(id object, NSString *key, id value) {
+    if (!object || !key.length) return NO;
+    @try { [object setValue:value forKey:key]; return YES; }
+    @catch (__unused NSException *exception) { return NO; }
 }
 
-static BOOL DYNextViewContainsPluginSettingsMarkers(UIView *view) {
-    if (!view) return NO;
-    if ([view isKindOfClass:UILabel.class]) {
-        NSString *value = ((UILabel *)view).text ?: @"";
-        if ([value localizedCaseInsensitiveContainsString:@"DY778"] ||
-            [value localizedCaseInsensitiveContainsString:@"DYins"] ||
-            [value localizedCaseInsensitiveContainsString:@"插件收纳"] ||
-            [value localizedCaseInsensitiveContainsString:@"抖音助手"]) return YES;
-    }
-    if ([view isKindOfClass:UIButton.class]) {
-        NSString *value = ((UIButton *)view).currentTitle ?: @"";
-        if ([value localizedCaseInsensitiveContainsString:@"DY778"] ||
-            [value localizedCaseInsensitiveContainsString:@"DYins"] ||
-            [value localizedCaseInsensitiveContainsString:@"插件收纳"] ||
-            [value localizedCaseInsensitiveContainsString:@"抖音助手"]) return YES;
-    }
-    for (UIView *child in view.subviews) {
-        if (DYNextViewContainsPluginSettingsMarkers(child)) return YES;
-    }
-    return NO;
-}
+static IMP gDYNextOriginalSections = NULL;
 
-static void DYNextViewDidAppear(id self, SEL selector, BOOL animated) {
-    Class cls = object_getClass(self);
-    // A hooked superclass may be inherited by a runtime subclass. Resolve the
-    // original IMP through the class hierarchy so the app's original lifecycle
-    // implementation is never skipped.
-    IMP original = NULL;
-    for (Class current = cls; current && !original; current = class_getSuperclass(current)) {
-        original = DYNextIMPFromValue(gDYNextOriginalIMPs[NSStringFromClass(current)]);
+static void DYNextPresentSettings(UIViewController *source) {
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ DYNextPresentSettings(source); });
+        return;
     }
-    if (original) ((void (*)(id, SEL, BOOL))original)(self, selector, animated);
-    dispatch_async(dispatch_get_main_queue(), ^{
-        UIViewController *controller = (UIViewController *)self;
-        BOOL isSettingsController = NO;
-        for (Class current = object_getClass(controller);
-             current && current != UIViewController.class;
-             current = class_getSuperclass(current)) {
-            NSString *className = NSStringFromClass(current);
-            if ([className hasPrefix:@"AWESetting"] ||
-                [className localizedCaseInsensitiveContainsString:@"Setting"]) {
-                isSettingsController = YES;
-                break;
+    UIViewController *top = source;
+    if (!top || !top.viewIfLoaded.window) {
+        for (UIWindowScene *scene in UIApplication.sharedApplication.connectedScenes) {
+            if (![scene isKindOfClass:UIWindowScene.class] ||
+                scene.activationState != UISceneActivationStateForegroundActive) continue;
+            for (UIWindow *window in scene.windows) {
+                if (window.isKeyWindow) { top = window.rootViewController; break; }
             }
+            if (top) break;
         }
-        // Do not depend on third-party plugin labels being present: on some
-        // Douyin versions the settings screen contains no known marker text.
-        if (controller.isViewLoaded &&
-            (isSettingsController || DYNextViewContainsPluginSettingsMarkers(controller.view))) {
-            DYNextInstallEntry(controller);
+    }
+    while (top.presentedViewController) top = top.presentedViewController;
+    if ([top isKindOfClass:UINavigationController.class])
+        top = ((UINavigationController *)top).topViewController;
+    if (!top || [top isKindOfClass:DYNextInAppSettingsController.class]) return;
+
+    UINavigationController *navigation =
+        [[UINavigationController alloc] initWithRootViewController:[DYNextInAppSettingsController new]];
+    navigation.modalPresentationStyle = UIModalPresentationPageSheet;
+    [top presentViewController:navigation animated:YES completion:nil];
+}
+
+static id DYNextSettingsSections(id owner, SEL selector) {
+    id value = ((id (*)(id, SEL))gDYNextOriginalSections)(owner, selector);
+    if (![value isKindOfClass:NSArray.class]) return value;
+
+    BOOL hasAccountSection = NO;
+    for (id section in value) {
+        if ([DYNextRead(section, @"sectionHeaderTitle") isEqual:@"账号"])
+            hasAccountSection = YES;
+        id items = DYNextRead(section, @"itemArray");
+        if (![items isKindOfClass:NSArray.class]) continue;
+        for (id item in items) {
+            if ([DYNextRead(item, @"identifier") isEqual:@"DYNext.Settings"])
+                return value;
         }
+    }
+
+    Class settingsClass = NSClassFromString(@"AWESettingsTableViewController");
+    id controller = DYNextRead(owner, @"controllerDelegate");
+    BOOL isMainController = settingsClass && [controller isKindOfClass:settingsClass];
+    BOOL isSearching = [DYNextRead(controller, @"onSearchStatus") boolValue];
+    // The account section is a reliable marker for the main settings list.
+    if (!(hasAccountSection || (isMainController && !isSearching))) return value;
+
+    Class itemClass = NSClassFromString(@"AWESettingItemModel");
+    Class sectionClass = NSClassFromString(@"AWESettingSectionModel");
+    if (!itemClass || !sectionClass) return value;
+
+    id item = [itemClass new];
+    __weak id weakOwner = owner;
+    BOOL valid = DYNextWrite(item, @"identifier", @"DYNext.Settings");
+    valid &= DYNextWrite(item, @"title", @"DYNext");
+    DYNextWrite(item, @"detail", @"抖音体验增强");
+    valid &= DYNextWrite(item, @"cellType", @26);
+    valid &= DYNextWrite(item, @"isEnable", @YES);
+    valid &= DYNextWrite(item, @"cellTappedBlock", ^{
+        id delegate = DYNextRead(weakOwner, @"controllerDelegate");
+        UIViewController *source = [delegate isKindOfClass:UIViewController.class] ? delegate : nil;
+        DYNextPresentSettings(source);
     });
+    DYNextWrite(item, @"type", @0);
+    DYNextWrite(item, @"colorStyle", @2);
+
+    id section = [sectionClass new];
+    valid &= DYNextWrite(section, @"itemArray", @[item]);
+    DYNextWrite(section, @"sectionHeaderHeight", @16);
+    DYNextWrite(section, @"type", @0);
+    if (!valid) return value;
+
+    NSMutableArray *result = [value mutableCopy];
+    [result insertObject:section atIndex:0];
+    return result;
 }
 
-static BOOL DYNextIsViewControllerClass(Class cls) {
-    for (Class current = cls; current; current = class_getSuperclass(current)) {
-        if (current == UIViewController.class) return YES;
-    }
-    return NO;
-}
+static void DYNextInstallSettingsHook(void) {
+    Class cls = NSClassFromString(@"AWESettingsViewModel");
+    SEL selector = NSSelectorFromString(@"sectionDataArray");
+    Method method = class_getInstanceMethod(cls, selector);
+    if (!method) return;
 
-static void DYNextHookSettingsControllers(void) {
-    int count = objc_getClassList(NULL, 0);
-    if (count <= 0) return;
-    Class *classes = (__unsafe_unretained Class *)calloc((size_t)count, sizeof(Class));
-    count = objc_getClassList(classes, count);
-    SEL selector = @selector(viewDidAppear:);
-    for (int i = 0; i < count; i++) {
-        Class cls = classes[i];
-        if (!DYNextIsViewControllerClass(cls)) continue;
-        Method method = class_getInstanceMethod(cls, selector);
-        if (!method) continue;
-        IMP current = method_getImplementation(method);
-        if (current == (IMP)DYNextViewDidAppear) continue;
-        unsigned int ownCount = 0;
-        Method *ownMethods = class_copyMethodList(cls, &ownCount);
-        BOOL owns = NO;
-        for (unsigned int j = 0; j < ownCount; j++) {
-            if (method_getName(ownMethods[j]) == selector) { owns = YES; break; }
-        }
-        free(ownMethods);
-        // Only hook classes that implement viewDidAppear themselves. Inherited
-        // implementations already pass through the hooked superclass; adding
-        // another override here could chain the replacement IMP into itself.
-        if (!owns) continue;
-        method_setImplementation(method, (IMP)DYNextViewDidAppear);
-        if (current) gDYNextOriginalIMPs[NSStringFromClass(cls)] = DYNextValueForIMP(current);
-    }
-    free(classes);
+    NSMethodSignature *signature =
+        [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(method)];
+    if (signature.numberOfArguments != 2 || signature.methodReturnType[0] != '@') return;
+
+    IMP current = method_getImplementation(method);
+    if (current == (IMP)DYNextSettingsSections) return;
+    gDYNextOriginalSections = current;
+    method_setImplementation(method, (IMP)DYNextSettingsSections);
 }
 
 %ctor {
     @autoreleasepool {
         if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.ss.iphone.ugc.Aweme"]) return;
-        gDYNextOriginalIMPs = [NSMutableDictionary new];
         dispatch_async(dispatch_get_main_queue(), ^{
-            DYNextHookSettingsControllers();
-            Class base = NSClassFromString(@"AWESettingBaseViewController");
-            if (base && DYNextIsViewControllerClass(base)) {
-                Method method = class_getInstanceMethod(base, @selector(viewDidAppear:));
-                if (method && method_getImplementation(method) != (IMP)DYNextViewDidAppear) {
-                    IMP original = method_getImplementation(method);
-                    gDYNextOriginalIMPs[NSStringFromClass(base)] = DYNextValueForIMP(original);
-                    method_setImplementation(method, (IMP)DYNextViewDidAppear);
-                }
-            }
+            DYNextInstallSettingsHook();
         });
     }
 }
