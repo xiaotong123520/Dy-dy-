@@ -16,7 +16,10 @@
     NSArray<NSString *> *keys = @[
         @"com.luotong.dynext.enabled",
         @"com.luotong.dynext.theme.enabled",
-        @"com.luotong.dynext.theme.accent",\n        @"com.luotong.dynext.appearance.enabled",\n        @"com.luotong.dynext.material.navigation",\n        @"com.luotong.dynext.material.tabbar",
+        @"com.luotong.dynext.theme.accent",
+        @"com.luotong.dynext.appearance.enabled",
+        @"com.luotong.dynext.material.navigation",
+        @"com.luotong.dynext.material.tabbar",\n        @"com.luotong.dynext.appearance.enabled",\n        @"com.luotong.dynext.material.navigation",\n        @"com.luotong.dynext.material.tabbar",
         @"com.luotong.dynext.comment.copyClean",
         @"com.luotong.dynext.networkAudit.enabled",
         @"com.luotong.dynext.filter.sponsored",
@@ -79,7 +82,10 @@
     NSDictionary *allowedTypes = @{
         @"com.luotong.dynext.enabled": @0,
         @"com.luotong.dynext.theme.enabled": @0,
-        @"com.luotong.dynext.theme.accent": @"",\n        @"com.luotong.dynext.appearance.enabled": @0,\n        @"com.luotong.dynext.material.navigation": @0,\n        @"com.luotong.dynext.material.tabbar": @0,
+        @"com.luotong.dynext.theme.accent": @"",
+        @"com.luotong.dynext.appearance.enabled": @0,
+        @"com.luotong.dynext.material.navigation": @0,
+        @"com.luotong.dynext.material.tabbar": @0,\n        @"com.luotong.dynext.appearance.enabled": @0,\n        @"com.luotong.dynext.material.navigation": @0,\n        @"com.luotong.dynext.material.tabbar": @0,
         @"com.luotong.dynext.comment.copyClean": @0,
         @"com.luotong.dynext.networkAudit.enabled": @0,
         @"com.luotong.dynext.filter.sponsored": @0,
