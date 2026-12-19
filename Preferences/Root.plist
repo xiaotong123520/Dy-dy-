@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><array>
-<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>DYNext</string><key>footerText</key><string>独立开源插件。部分模块仍在适配阶段；请勿将测试功能视为稳定功能。</string></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>DYNext</string><key>footerText</key><string>独立开源插件。过滤仅基于明确的本地无障碍标识；不同抖音版本可能不支持。</string></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>启用 DYNext</string><key>defaults</key><string>com.luotong.dynext</string><key>key</key><string>com.luotong.dynext.enabled</string><key>default</key><true/></dict>
-<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>界面</string></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>界面外观</string></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>自定义全局强调色</string><key>defaults</key><string>com.luotong.dynext</string><key>key</key><string>com.luotong.dynext.theme.enabled</string><key>default</key><false/></dict>
 <dict><key>cell</key><string>PSEditTextCell</string><key>label</key><string>强调色 HEX（例如 5B7CFA）</string><key>defaults</key><string>com.luotong.dynext</string><key>key</key><string>com.luotong.dynext.theme.accent</string><key>default</key><string>5B7CFA</string></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>内容显示</string><key>footerText</key><string>仅隐藏具有匹配 accessibilityIdentifier 的视图，不拦截广告请求、不改变推荐或统计数据。默认关闭。</string></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>隐藏明确标记的广告卡片（实验）</string><key>defaults</key><string>com.luotong.dynext</string><key>key</key><string>com.luotong.dynext.filter.sponsored</string><key>default</key><false/></dict>
+<dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>隐藏明确标记的商品卡片（实验）</string><key>defaults</key><string>com.luotong.dynext</string><key>key</key><string>com.luotong.dynext.filter.commerce</string><key>default</key><false/></dict>
 <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>评论工具</string></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>复制评论时移除作者前缀（实验）</string><key>defaults</key><string>com.luotong.dynext</string><key>key</key><string>com.luotong.dynext.comment.copyClean</string><key>default</key><false/></dict>
 <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>隐私</string><key>footerText</key><string>被动审计目前不读取请求内容，不收集 Cookie、Token 或设备标识，也不上传数据。</string></dict>
