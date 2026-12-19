@@ -294,7 +294,7 @@ static id DYNextSettingsSections(id owner, SEL selector) {
         if (![items isKindOfClass:NSArray.class]) continue;
         for (id item in items) {
             if ([DYNextRead(item, @"identifier") isEqual:@"DYNext.Settings"])
-                return value;
+                return DYNextStorageSections(owner, value);
         }
     }
 
