@@ -19,6 +19,9 @@ DYNext_FILES := Sources/DYNext.x \
     Sources/Modules/DYContentFilterModule.xm
 DYNext_CFLAGS := -fobjc-arc -Wall -Wextra -Werror=return-type
 DYNext_FRAMEWORKS := Foundation UIKit Security
+# Match DY778's non-jailbreak-safe link strategy: avoid Theos auto-linking
+# substrate/hooking runtimes into the standalone dylib injected by LCSign.
+DYNext_LDFLAGS := -Wl,-no_implicit_dylibs,-ignore_auto_link -lobjc
 DYNext_LOGOS_DEFAULT_GENERATOR := internal
 
 include $(THEOS_MAKE_PATH)/tweak.mk
