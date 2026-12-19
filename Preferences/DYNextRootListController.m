@@ -156,6 +156,10 @@
     }]];
     [self presentViewController:confirm animated:YES completion:nil];
 }
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)controller {
+    _isPickingLicenseProfile = NO;
+}
+
 - (void)activateLicense:(PSSpecifier *)specifier {
     NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"com.luotong.dynext"];
     NSString *license = [defaults stringForKey:@"com.luotong.dynext.license.input"] ?: @"";
