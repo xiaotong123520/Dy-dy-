@@ -199,6 +199,7 @@ static void DYNextHookSettingsControllers(void) {
     SEL selector = @selector(viewDidAppear:);
     for (int i = 0; i < count; i++) {
         Class cls = classes[i];
+        NSString *name = NSStringFromClass(cls);
         if (!DYNextIsViewControllerClass(cls)) continue;
         Method method = class_getInstanceMethod(cls, selector);
         if (!method) continue;
