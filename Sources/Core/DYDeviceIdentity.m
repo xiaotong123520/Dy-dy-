@@ -85,6 +85,13 @@ static NSString * const DYIdentityTagString = @"com.luotong.dynext.device.identi
     NSError *lookupError = nil;
     SecKeyRef existing = [self copyPrivateKey:&lookupError];
     if (existing) {
+        // Recover the backing-token state from Keychain metadata after process restart.
+        CFDictionaryRef keyAttributes = SecKeyCopyAttributes(existing);
+        if (keyAttributes) {
+            id tokenID = [(__bridge NSDictionary *)keyAttributes objectForKey:(__bridge id)kSecAttrTokenID];
+            self.secureEnclaveBacked = [tokenID isEqual:(__bridge id)kSecAttrTokenIDSecureEnclave];
+            CFRelease(keyAttributes);
+        }
         CFRelease(existing);
         // Retain an existing identity; never silently rotate a registered device key.
         return YES;
