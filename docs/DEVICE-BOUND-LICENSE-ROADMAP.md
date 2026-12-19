@@ -20,6 +20,10 @@ SCEP payload 中的 URL、挑战、Subject、Keysize、KeyUsage、CA 能力等�
 
 证书安装后，越狱 Tweak 对系统 Keychain identity 的可见性受 iOS Keychain access group、进程权限及配置文件证书用途影响。必须在目标 iOS 版本和越狱环境真机验证；不能假定安装后一定能被插件读取。
 
+### 进程隔离与 Keychain 共享阻塞项（必须先解决）
+DYNext Preferences 运行在设置进程，Tweak 运行在抖音进程。两个宿主进程通常具有不同的 Keychain access group。不能在 Preferences 中生成一把密钥，再假设注入到抖音的 Tweak 能读取同一把私钥；反过来也一样。当前 DYDeviceIdentity 仅在目标进程内提供密钥操作基础接口，尚未实现跨进程身份代理。
+在确定可验证的共享 access group、受限本机授权守护进程或明确的 IPC 设计并完成越狱真机测试之前，不得把 Preferences 侧的指纹当作 Tweak 侧设备指纹，也不得在两个进程中各自生成密钥后声称它们是同一设备身份。私钥仍不得经由偏好设置、文件或 IPC 导出；若采用 IPC，只允许转发一次性 challenge 并在持钥进程内签名。
+
 ## 第一阶段已提交组件
 Sources/Core/DYDeviceIdentity.h/.m 提供：
 - 本机 P-256 私钥生成与读取；
