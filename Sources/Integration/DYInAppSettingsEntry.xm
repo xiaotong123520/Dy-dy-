@@ -220,12 +220,31 @@ static BOOL DYNextViewContainsPluginSettingsMarkers(UIView *view) {
 
 static void DYNextViewDidAppear(id self, SEL selector, BOOL animated) {
     Class cls = object_getClass(self);
-    NSValue *stored = gDYNextOriginalIMPs[NSStringFromClass(cls)];
-    IMP original = DYNextIMPFromValue(stored);
+    // A hooked superclass may be inherited by a runtime subclass. Resolve the
+    // original IMP through the class hierarchy so the app's original lifecycle
+    // implementation is never skipped.
+    IMP original = NULL;
+    for (Class current = cls; current && !original; current = class_getSuperclass(current)) {
+        original = DYNextIMPFromValue(gDYNextOriginalIMPs[NSStringFromClass(current)]);
+    }
     if (original) ((void (*)(id, SEL, BOOL))original)(self, selector, animated);
     dispatch_async(dispatch_get_main_queue(), ^{
         UIViewController *controller = (UIViewController *)self;
-        if (controller.isViewLoaded && DYNextViewContainsPluginSettingsMarkers(controller.view)) {
+        BOOL isSettingsController = NO;
+        for (Class current = object_getClass(controller);
+             current && current != UIViewController.class;
+             current = class_getSuperclass(current)) {
+            NSString *className = NSStringFromClass(current);
+            if ([className hasPrefix:@"AWESetting"] ||
+                [className localizedCaseInsensitiveContainsString:@"Setting"]) {
+                isSettingsController = YES;
+                break;
+            }
+        }
+        // Do not depend on third-party plugin labels being present: on some
+        // Douyin versions the settings screen contains no known marker text.
+        if (controller.isViewLoaded &&
+            (isSettingsController || DYNextViewContainsPluginSettingsMarkers(controller.view))) {
             DYNextInstallEntry(controller);
         }
     });
