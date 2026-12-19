@@ -49,7 +49,7 @@ static NSMutableDictionary<NSString *, NSValue *> *gDYNextOriginalIMPs;
     if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:identifier];
     cell.accessoryView = nil;
     cell.accessoryType = UITableViewCellAccessoryNone;
-    cell.selectionStyle = UITableViewCellSelectionStyle.none;
+    cell.selectionStyle = UITableViewCellSelectionStyleNone;
     if (indexPath.section == 0 && indexPath.row == 0) {
         cell.textLabel.text = @"启用 DYNext";
         UISwitch *toggle = [UISwitch new];
@@ -181,7 +181,8 @@ static void DYNextHookSettingsControllers(void) {
         if (!owns) {
             class_addMethod(cls, selector, (IMP)DYNextViewDidAppear, method_getTypeEncoding(method));
             Method added = class_getInstanceMethod(cls, selector);
-            IMP inherited = method_getImplementation(class_getSuperclass(cls), selector);
+            Method superMethod = class_getInstanceMethod(class_getSuperclass(cls), selector);
+            IMP inherited = superMethod ? method_getImplementation(superMethod) : NULL;
             if (added) method_setImplementation(added, (IMP)DYNextViewDidAppear);
             current = inherited;
         } else {
