@@ -11,6 +11,9 @@
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>隐藏明确标记的商品卡片（实验）</string><key>defaults</key><string>com.luotong.dynext</string><key>key</key><string>com.luotong.dynext.filter.commerce</string><key>default</key><false/></dict>
 <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>评论工具</string></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>复制评论时移除作者前缀（实验）</string><key>defaults</key><string>com.luotong.dynext</string><key>key</key><string>com.luotong.dynext.comment.copyClean</string><key>default</key><false/></dict>
+<dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>配置备份</string><key>footerText</key><string>仅导出 DYNext 本地开关与外观设置，不包含账号、Cookie、Token 或个人数据。</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>导出设置 JSON</string><key>action</key><string>exportSettings:</string></dict>
+<dict><key>cell</key><string>PSButtonCell</string><key>label</key><string>导入设置 JSON</string><key>action</key><string>importSettings:</string></dict>
 <dict><key>cell</key><string>PSGroupCell</string><key>label</key><string>隐私</string><key>footerText</key><string>被动审计目前不读取请求内容，不收集 Cookie、Token 或设备标识，也不上传数据。</string></dict>
 <dict><key>cell</key><string>PSSwitchCell</string><key>label</key><string>被动网络审计日志</string><key>defaults</key><string>com.luotong.dynext</string><key>key</key><string>com.luotong.dynext.networkAudit.enabled</string><key>default</key><false/></dict>
 </array></plist>
