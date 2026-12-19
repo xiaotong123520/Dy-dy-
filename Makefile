@@ -32,6 +32,8 @@ DYNext_LIBRARIES := sqlite3 z
 DYNext_LDFLAGS := -Wl,-no_implicit_dylibs,-ignore_auto_link -lobjc -Wl,-install_name,/usr/lib/DYNext.dylib
 DYNext_LOGOS_DEFAULT_GENERATOR := internal
 
+TARGET_CC := /bin/bash $(CURDIR)/scripts/cc-wrap.sh
+TARGET_CXX := /bin/bash $(CURDIR)/scripts/cc-wrap.sh
 include $(THEOS_MAKE_PATH)/tweak.mk
 
 SUBPROJECTS += Preferences
