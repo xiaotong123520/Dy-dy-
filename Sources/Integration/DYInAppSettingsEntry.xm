@@ -8,16 +8,6 @@ static const void *kDYNextOwnerKey = &kDYNextOwnerKey;
 static const void *kDYNextTargetKey = &kDYNextTargetKey;
 static NSMutableDictionary<NSString *, NSValue *> *gDYNextOriginalIMPs;
 
-static NSValue *DYNextValueForIMP(IMP implementation) {
-    return [NSValue value:&implementation withObjCType:@encode(IMP)];
-}
-
-static IMP DYNextIMPFromValue(NSValue *value) {
-    IMP implementation = NULL;
-    if (value) [value getValue:&implementation];
-    return implementation;
-}
-
 @interface DYNextInAppSettingsController : UIViewController <UITableViewDataSource, UITableViewDelegate>
 @end
 
