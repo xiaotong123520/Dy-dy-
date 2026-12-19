@@ -547,6 +547,49 @@ static BOOL DYNextInstallSettingsHook(void) {
 // Install runtime hooks as soon as the host classes become available. Hook
 // installation does not present UI and does not require a foreground key window;
 // requiring one here can permanently block installation during app startup.
+static BOOL gDYNextLoadDiagnosticShown = NO;
+static void DYNextShowLoadDiagnostic(void) {
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ DYNextShowLoadDiagnostic(); });
+        return;
+    }
+    if (gDYNextLoadDiagnosticShown) return;
+    UIWindow *window = nil;
+    for (UIWindowScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class] ||
+            scene.activationState != UISceneActivationStateForegroundActive) continue;
+        for (UIWindow *candidate in scene.windows) {
+            if (candidate.isKeyWindow) { window = candidate; break; }
+        }
+        if (window) break;
+    }
+    if (!window) return;
+    gDYNextLoadDiagnosticShown = YES;
+    UILabel *banner = [[UILabel alloc] initWithFrame:CGRectZero];
+    banner.translatesAutoresizingMaskIntoConstraints = NO;
+    banner.text = @"DYNext 已加载 · 正在检测抖音设置 Hook";
+    banner.textColor = UIColor.whiteColor;
+    banner.backgroundColor = [UIColor colorWithRed:0.12 green:0.42 blue:0.24 alpha:0.96];
+    banner.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+    banner.textAlignment = NSTextAlignmentCenter;
+    banner.layer.cornerRadius = 10;
+    banner.clipsToBounds = YES;
+    banner.alpha = 0;
+    [window addSubview:banner];
+    [NSLayoutConstraint activateConstraints:@[
+        [banner.centerXAnchor constraintEqualToAnchor:window.centerXAnchor],
+        [banner.topAnchor constraintEqualToAnchor:window.safeAreaLayoutGuide.topAnchor constant:8],
+        [banner.widthAnchor constraintLessThanOrEqualToAnchor:window.widthAnchor constant:-32],
+        [banner.heightAnchor constraintEqualToConstant:36]
+    ]];
+    [UIView animateWithDuration:0.2 animations:^{ banner.alpha = 1; }];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        [UIView animateWithDuration:0.25 animations:^{ banner.alpha = 0; }
+                         completion:^(__unused BOOL finished) { [banner removeFromSuperview]; }];
+    });
+}
+
 static BOOL gDYNextRetryScheduled = NO;
 static void DYNextScheduleSettingsHookRetry(void) {
     if (!NSThread.isMainThread) {
@@ -588,6 +631,7 @@ static void DYNextScheduleSettingsHookRetry(void) {
             // Initial delay mirrors DY778's foreground-ready startup window.
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(850 * NSEC_PER_MSEC)),
                            dispatch_get_main_queue(), ^{
+                DYNextShowLoadDiagnostic();
                 DYNextScheduleSettingsHookRetry();
             });
         });
