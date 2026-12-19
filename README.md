@@ -39,3 +39,8 @@ rootful 使用 Theos 默认 scheme：`make clean package`。
 
 ## 许可证
 本仓库原创代码采用 MIT。第三方代码仍受其各自许可证及额外限制约束；本仓库许可证不会覆盖第三方作品。
+
+
+## 本地描述文件授权
+
+DYNext 支持导入 `.mobileconfig` 授权载体，在本机验证 RSA-2048 / SHA-256 签名；支持查看状态、重新导入和清除授权。导入不会安装 MDM 或系统配置。签发工具与格式说明见 `scripts/create-mobileconfig.py` 和 `docs/MOBILECONFIG-LICENSE.md`。
