@@ -1,4 +1,4 @@
-TARGET := iphone:clang:latest:14.0
+TARGET := iphone:clang:16.5:14.0
 ARCHS := arm64 arm64e
 INSTALL_TARGET_PROCESSES := Aweme
 
@@ -6,8 +6,10 @@ include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME := DYNext
 DYNext_FILES := Sources/DYNext.x \
+    Sources/Integration/DYInAppSettingsEntry.xm \
     Sources/Core/DYConfiguration.m \
     Sources/Core/DYLicenseManager.m \
+    Sources/Core/DYDeviceIdentity.m \
     Sources/Core/DYModuleRegistry.m \
     Sources/Modules/DYNetworkAudit.m \
     Sources/Modules/DYThemeModule.xm \
