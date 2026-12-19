@@ -15,8 +15,10 @@ static UIColor *DYColorFromHex(NSString *hex) {
 
 @implementation DYThemeModule
 + (void)applyToViewController:(UIViewController *)controller {
-    if (!controller || ![DYConfiguration boolForKey:@"com.luotong.dynext.theme.enabled"]) return;
-    NSString *hex = [[NSUserDefaults standardUserDefaults] stringForKey:@"com.luotong.dynext.theme.accent"] ?: @"5B7CFA";
+    if (!controller ||
+        ![DYConfiguration boolForKey:@"com.luotong.dynext.enabled"] ||
+        ![DYConfiguration boolForKey:@"com.luotong.dynext.theme.enabled"]) return;
+    NSString *hex = [DYConfiguration stringForKey:@"com.luotong.dynext.theme.accent"] ?: @"5B7CFA";
     UIColor *color = DYColorFromHex(hex);
     if (color) controller.view.tintColor = color;
 }
