@@ -544,22 +544,9 @@ static BOOL DYNextInstallSettingsHook(void) {
     return YES;
 }
 
-// Follow the same lifecycle-aware installation strategy used by DY778:
-// wait until Douyin is active and has a foreground key window before installing
-// settings hooks. Retry independently because model and cell classes may load
-// at different times.
-static BOOL DYNextHasActiveWindow(void) {
-    if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return NO;
-    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
-        if (![scene isKindOfClass:UIWindowScene.class] ||
-            scene.activationState != UISceneActivationStateForegroundActive) continue;
-        for (UIWindow *window in ((UIWindowScene *)scene).windows) {
-            if (window.isKeyWindow && !window.hidden && window.alpha > 0.01) return YES;
-        }
-    }
-    return NO;
-}
-
+// Install runtime hooks as soon as the host classes become available. Hook
+// installation does not present UI and does not require a foreground key window;
+// requiring one here can permanently block installation during app startup.
 static BOOL gDYNextRetryScheduled = NO;
 static void DYNextScheduleSettingsHookRetry(void) {
     if (!NSThread.isMainThread) {
@@ -570,18 +557,6 @@ static void DYNextScheduleSettingsHookRetry(void) {
         gDYNextRetryScheduled = NO;
         return;
     }
-    if (!DYNextHasActiveWindow()) {
-        if (!gDYNextRetryScheduled) {
-            gDYNextRetryScheduled = YES;
-            NSLog(@"[DYNext][SettingsEntry] waiting for active app and foreground key window");
-        }
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(500 * NSEC_PER_MSEC)),
-                       dispatch_get_main_queue(), ^{
-            gDYNextRetryScheduled = NO;
-            DYNextScheduleSettingsHookRetry();
-        });
-        return;
-    }
 
     BOOL modelReady = DYNextInstallSettingsHook();
     BOOL cellReady = DYNextInstallSettingsCellHook();
@@ -590,9 +565,11 @@ static void DYNextScheduleSettingsHookRetry(void) {
         gDYNextRetryScheduled = NO;
         return;
     }
-
+    if (gDYNextRetryScheduled) return;
+    gDYNextRetryScheduled = YES;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(500 * NSEC_PER_MSEC)),
                    dispatch_get_main_queue(), ^{
+        gDYNextRetryScheduled = NO;
         DYNextScheduleSettingsHookRetry();
     });
 }
