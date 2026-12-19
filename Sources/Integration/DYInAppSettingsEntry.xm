@@ -439,13 +439,54 @@ static BOOL DYNextInstallSettingsHook(void) {
     return YES;
 }
 
-// Keep the model and cell hooks independent: some app builds load the cell class later.
+// Follow the same lifecycle-aware installation strategy used by DY778:
+// wait until Douyin is active and has a foreground key window before installing
+// settings hooks. Retry independently because model and cell classes may load
+// at different times.
+static BOOL DYNextHasActiveWindow(void) {
+    if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return NO;
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class] ||
+            scene.activationState != UISceneActivationStateForegroundActive) continue;
+        for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+            if (window.isKeyWindow && !window.hidden && window.alpha > 0.01) return YES;
+        }
+    }
+    return NO;
+}
+
+static BOOL gDYNextRetryScheduled = NO;
 static void DYNextScheduleSettingsHookRetry(void) {
+    if (!NSThread.isMainThread) {
+        dispatch_async(dispatch_get_main_queue(), ^{ DYNextScheduleSettingsHookRetry(); });
+        return;
+    }
+    if (gDYNextSettingsHookInstalled && gDYNextSettingsCellHookInstalled) {
+        gDYNextRetryScheduled = NO;
+        return;
+    }
+    if (!DYNextHasActiveWindow()) {
+        if (!gDYNextRetryScheduled) {
+            gDYNextRetryScheduled = YES;
+            NSLog(@"[DYNext][SettingsEntry] waiting for active app and foreground key window");
+        }
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(500 * NSEC_PER_MSEC)),
+                       dispatch_get_main_queue(), ^{
+            gDYNextRetryScheduled = NO;
+            DYNextScheduleSettingsHookRetry();
+        });
+        return;
+    }
+
     BOOL modelReady = DYNextInstallSettingsHook();
     BOOL cellReady = DYNextInstallSettingsCellHook();
-    if (modelReady && cellReady) return;
+    if (modelReady && cellReady) {
+        NSLog(@"[DYNext][SettingsEntry] all native settings hooks installed");
+        gDYNextRetryScheduled = NO;
+        return;
+    }
 
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)),
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(500 * NSEC_PER_MSEC)),
                    dispatch_get_main_queue(), ^{
         DYNextScheduleSettingsHookRetry();
     });
@@ -455,7 +496,18 @@ static void DYNextScheduleSettingsHookRetry(void) {
     @autoreleasepool {
         if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.ss.iphone.ugc.Aweme"]) return;
         dispatch_async(dispatch_get_main_queue(), ^{
-            DYNextScheduleSettingsHookRetry();
+            [[NSNotificationCenter defaultCenter]
+                addObserverForName:UIApplicationDidBecomeActiveNotification
+                            object:nil
+                             queue:[NSOperationQueue mainQueue]
+                        usingBlock:^(__unused NSNotification *notification) {
+                DYNextScheduleSettingsHookRetry();
+            }];
+            // Initial delay mirrors DY778's foreground-ready startup window.
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(850 * NSEC_PER_MSEC)),
+                           dispatch_get_main_queue(), ^{
+                DYNextScheduleSettingsHookRetry();
+            });
         });
     }
 }
