@@ -29,9 +29,44 @@ jobs:
         run: |
           make clean
           env -u THEOS_PACKAGE_SCHEME make package FINALPACKAGE=1
-      - name: Upload package
+      - name: Extract standalone dylib
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          shopt -s nullglob
+          debs=(packages/*.deb)
+          if [ ${#debs[@]} -eq 0 ]; then
+            echo "No .deb package was produced" >&2
+            exit 1
+          fi
+          for deb in "${debs[@]}"; do
+            tmp="$(mktemp -d)"
+            (
+              cd "$tmp"
+              ar -x "$GITHUB_WORKSPACE/$deb"
+            )
+            data_archive="$(find "$tmp" -maxdepth 1 -type f -name 'data.tar*' -print -quit)"
+            if [ -z "$data_archive" ]; then
+              echo "No data.tar archive found in $deb" >&2
+              exit 1
+            fi
+            mkdir "$tmp/root"
+            tar -xf "$data_archive" -C "$tmp/root"
+            dylib="$(find "$tmp/root" -type f -name '*.dylib' -print -quit)"
+            if [ -z "$dylib" ]; then
+              echo "No .dylib found inside $deb" >&2
+              exit 1
+            fi
+            cp "$dylib" "artifacts/DYNext-${{ matrix.scheme }}.dylib"
+            rm -rf "$tmp"
+          done
+          ls -lh artifacts/*.dylib
+      - name: Upload package and dylib
         uses: actions/upload-artifact@v4
         with:
           name: DYNext-${{ matrix.scheme }}
-          path: packages/*.deb
+          path: |
+            packages/*.deb
+            artifacts/*.dylib
           if-no-files-found: error
