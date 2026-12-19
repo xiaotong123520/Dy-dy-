@@ -121,6 +121,15 @@ static NSMutableDictionary<NSString *, NSValue *> *gDYNextOriginalIMPs;
 }
 @end
 
+// Feature settings UI comes from the ported DY778 modules
+// (DY778SettingsController); fall back to the DYNext skeleton page if the
+// symbol is unavailable.
+extern UIViewController *DY778SettingsController(void) __attribute__((weak_import));
+static UIViewController *DYNextFeatureSettingsController(void) {
+    if (DY778SettingsController) return DY778SettingsController();
+    return [DYNextInAppSettingsController new];
+}
+
 @implementation DYNextEntryTarget
 - (void)open:(id)sender {
     UIViewController *owner = objc_getAssociatedObject(sender, kDYNextOwnerKey);
@@ -128,7 +137,7 @@ static NSMutableDictionary<NSString *, NSValue *> *gDYNextOriginalIMPs;
     UIViewController *top = owner;
     while (top.presentedViewController) top = top.presentedViewController;
     if ([top isKindOfClass:UINavigationController.class]) top = ((UINavigationController *)top).topViewController;
-    DYNextInAppSettingsController *settings = [DYNextInAppSettingsController new];
+    UIViewController *settings = DYNextFeatureSettingsController();
     UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:settings];
     navigation.modalPresentationStyle = UIModalPresentationPageSheet;
     [top presentViewController:navigation animated:YES completion:nil];
@@ -170,7 +179,7 @@ static void DYNextPresentSettings(UIViewController *source) {
     if (!top || [top isKindOfClass:DYNextInAppSettingsController.class]) return;
 
     UINavigationController *navigation =
-        [[UINavigationController alloc] initWithRootViewController:[DYNextInAppSettingsController new]];
+        [[UINavigationController alloc] initWithRootViewController:DYNextFeatureSettingsController()];
     navigation.modalPresentationStyle = UIModalPresentationPageSheet;
     [top presentViewController:navigation animated:YES completion:nil];
 }
