@@ -1,23 +1,25 @@
 # Feature migration matrix
 
-Status is tracked per feature. "Implemented" means code exists; it does not mean tested on every Douyin build.
+"Implemented" means code exists, not that it is compatible with every Douyin release.
 
 | Area | Feature | Status | Acceptance gate |
 |---|---|---|---|
 | Core | Bundle ID guard and module bootstrap | Implemented | Verify injection scope |
 | Preferences | Master switch and persistent settings | Implemented | Verify preference pane |
 | Theme | Configurable global tint color | Implemented | Validate light/dark UI and reset |
-| Comments | Remove author prefix from native copy result | Experimental implementation | Confirm target class/method on each app build |
+| Comments | Remove author prefix from native copy result | Experimental | Confirm target class/method on each app build |
+| Content | Hide explicitly identified sponsored cards | Experimental | Verify accessibility identifiers on target build |
+| Content | Hide explicitly identified commerce cards | Experimental | Verify identifiers and ensure no ordinary content is hidden |
 | Privacy | Local passive audit status | Scaffold | Must not capture request data or upload |
 | Home/video UI | Layout, progress and presentation | Planned | Version-specific UI regression |
-| Ads/content | Feed ad and special-card filtering | Planned | Stable source identification; preserve feed contracts |
 | Profile | Display and tab customization | Planned | No profile scraping |
 | Chat | Appearance and local display helpers | Planned | No message harvesting |
 | Live | Display overlays and presentation controls | Planned | No automated engagement |
 | Media | User-initiated save/export helpers | Planned | Respect permissions and creator rights |
+| Backup | Export/import local plugin settings | Planned | Validate schema and never include account secrets |
 | Compatibility | Version gates and graceful disable | In progress | Fail closed on unknown app versions |
-| Account automation | Automated follow/like/bulk actions | Excluded | Not in initial scope |
-| Authorization | License and entitlement behavior | Excluded pending ownership proof | No bypass or spoofing |
+| Account automation | Automated follow/like/bulk actions | Excluded | No silent account actions |
+| Authorization | License and entitlement bypass/spoofing | Excluded | No bypass or spoofing |
 
 ## Migration process
 1. Identify user-visible behavior from source or reproducible tests.
