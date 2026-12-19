@@ -33,7 +33,7 @@ Sources/Core/DYDeviceIdentity.h/.m 提供：
 - 对服务端一次性挑战进行 ECDSA P-256 / SHA-256 签名；
 - 不提供私钥导出接口。
 
-注意：当前组件尚未接入 DYModuleRegistry 或 DYLicenseManager。对既有密钥的 Secure Enclave 来源识别尚未实现；已存在的密钥不会被静默替换。
+注意：当前组件尚未接入 DYModuleRegistry 或 DYLicenseManager。已补充从 SecKeyCopyAttributes 恢复读取 token ID 的 Secure Enclave 状态识别逻辑，但该字段在目标越狱环境是否稳定可读仍需真机验证；已存在的密钥不会被静默替换。
 
 ## 服务端 API 合约（待实现）
 
