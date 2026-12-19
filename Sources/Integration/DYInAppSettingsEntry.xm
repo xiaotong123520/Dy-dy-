@@ -175,11 +175,27 @@ static void DYNextPresentSettings(UIViewController *source) {
 }
 
 static BOOL gDYNextSettingsInsertLogged = NO;
+static BOOL gDYNextSettingsSkipLogged = NO;
+static BOOL gDYNextSettingsModelClassMissingLogged = NO;
+static BOOL gDYNextSettingsModelMethodMissingLogged = NO;
+static BOOL gDYNextSettingsModelSignatureLogged = NO;
+static BOOL gDYNextSettingsCellClassMissingLogged = NO;
+static BOOL gDYNextSettingsCellMethodMissingLogged = NO;
+static BOOL gDYNextSettingsCellSignatureLogged = NO;
+static BOOL gDYNextSettingsModelClassesMissingLogged = NO;
+static BOOL gDYNextSettingsWriteFailedLogged = NO;
 static UIImage *DYNextSettingsEntryIcon(void);
 
 static id DYNextSettingsSections(id owner, SEL selector) {
     id value = ((id (*)(id, SEL))gDYNextOriginalSections)(owner, selector);
-    if (![value isKindOfClass:NSArray.class]) return value;
+    if (![value isKindOfClass:NSArray.class]) {
+        if (!gDYNextSettingsSkipLogged) {
+            NSLog(@"[DYNext][SettingsEntry] sectionDataArray returned non-array: %@",
+                  value ? NSStringFromClass([value class]) : @"(nil)");
+            gDYNextSettingsSkipLogged = YES;
+        }
+        return value;
+    }
 
     BOOL hasAccountSection = NO;
     for (id section in value) {
@@ -198,11 +214,26 @@ static id DYNextSettingsSections(id owner, SEL selector) {
     BOOL isMainController = settingsClass && [controller isKindOfClass:settingsClass];
     BOOL isSearching = [DYNextRead(controller, @"onSearchStatus") boolValue];
     // The account section is a reliable marker for the main settings list.
-    if (!(hasAccountSection || (isMainController && !isSearching))) return value;
+    if (!(hasAccountSection || (isMainController && !isSearching))) {
+        if (!gDYNextSettingsSkipLogged) {
+            NSLog(@"[DYNext][SettingsEntry] main-list gate rejected: accountSection=%d controller=%@ isMain=%d searching=%d",
+                  hasAccountSection, controller ? NSStringFromClass([controller class]) : @"(nil)",
+                  isMainController, isSearching);
+            gDYNextSettingsSkipLogged = YES;
+        }
+        return value;
+    }
 
     Class itemClass = NSClassFromString(@"AWESettingItemModel");
     Class sectionClass = NSClassFromString(@"AWESettingSectionModel");
-    if (!itemClass || !sectionClass) return value;
+    if (!itemClass || !sectionClass) {
+        if (!gDYNextSettingsModelClassesMissingLogged) {
+            NSLog(@"[DYNext][SettingsEntry] model classes missing: item=%@ section=%@",
+                  itemClass ? @"yes" : @"no", sectionClass ? @"yes" : @"no");
+            gDYNextSettingsModelClassesMissingLogged = YES;
+        }
+        return value;
+    }
 
     id item = [itemClass new];
     __weak id weakOwner = owner;
@@ -229,7 +260,14 @@ static id DYNextSettingsSections(id owner, SEL selector) {
     valid &= DYNextWrite(section, @"itemArray", @[item]);
     DYNextWrite(section, @"sectionHeaderHeight", @16);
     DYNextWrite(section, @"type", @0);
-    if (!valid) return value;
+    if (!valid) {
+        if (!gDYNextSettingsWriteFailedLogged) {
+            NSLog(@"[DYNext][SettingsEntry] KVC model initialization failed; item=%@ section=%@",
+                  NSStringFromClass([item class]), NSStringFromClass([section class]));
+            gDYNextSettingsWriteFailedLogged = YES;
+        }
+        return value;
+    }
 
     NSMutableArray *result = [value mutableCopy];
     [result insertObject:section atIndex:0];
@@ -304,15 +342,35 @@ static void DYNextSettingsCellUpdate(id cell, SEL selector) {
 static BOOL DYNextInstallSettingsCellHook(void) {
     if (gDYNextSettingsCellHookInstalled) return YES;
     Class cellClass = NSClassFromString(@"AWESettingsTableViewCell");
-    if (!cellClass) return NO;
+    if (!cellClass) {
+        if (!gDYNextSettingsCellClassMissingLogged) {
+            NSLog(@"[DYNext][SettingsEntry] cell class AWESettingsTableViewCell not loaded yet");
+            gDYNextSettingsCellClassMissingLogged = YES;
+        }
+        return NO;
+    }
 
     SEL selector = NSSelectorFromString(@"updateSubviews");
     Method method = class_getInstanceMethod(cellClass, selector);
-    if (!method) return NO;
+    if (!method) {
+        if (!gDYNextSettingsCellMethodMissingLogged) {
+            NSLog(@"[DYNext][SettingsEntry] cell selector updateSubviews missing on %@",
+                  NSStringFromClass(cellClass));
+            gDYNextSettingsCellMethodMissingLogged = YES;
+        }
+        return NO;
+    }
 
     NSMethodSignature *signature =
         [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(method)];
-    if (signature.numberOfArguments != 2 || signature.methodReturnType[0] != 'v') return NO;
+    if (signature.numberOfArguments != 2 || signature.methodReturnType[0] != 'v') {
+        if (!gDYNextSettingsCellSignatureLogged) {
+            NSLog(@"[DYNext][SettingsEntry] cell selector signature mismatch: %s",
+                  method_getTypeEncoding(method));
+            gDYNextSettingsCellSignatureLogged = YES;
+        }
+        return NO;
+    }
 
     IMP current = method_getImplementation(method);
     if (current == (IMP)DYNextSettingsCellUpdate) {
@@ -334,15 +392,35 @@ static BOOL DYNextInstallSettingsHook(void) {
     if (gDYNextSettingsHookInstalled) return YES;
 
     Class cls = NSClassFromString(@"AWESettingsViewModel");
-    if (!cls) return NO;
+    if (!cls) {
+        if (!gDYNextSettingsModelClassMissingLogged) {
+            NSLog(@"[DYNext][SettingsEntry] model class AWESettingsViewModel not loaded yet");
+            gDYNextSettingsModelClassMissingLogged = YES;
+        }
+        return NO;
+    }
 
     SEL selector = NSSelectorFromString(@"sectionDataArray");
     Method method = class_getInstanceMethod(cls, selector);
-    if (!method) return NO;
+    if (!method) {
+        if (!gDYNextSettingsModelMethodMissingLogged) {
+            NSLog(@"[DYNext][SettingsEntry] selector sectionDataArray missing on %@",
+                  NSStringFromClass(cls));
+            gDYNextSettingsModelMethodMissingLogged = YES;
+        }
+        return NO;
+    }
 
     NSMethodSignature *signature =
         [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(method)];
-    if (signature.numberOfArguments != 2 || signature.methodReturnType[0] != '@') return NO;
+    if (signature.numberOfArguments != 2 || signature.methodReturnType[0] != '@') {
+        if (!gDYNextSettingsModelSignatureLogged) {
+            NSLog(@"[DYNext][SettingsEntry] model selector signature mismatch: %s",
+                  method_getTypeEncoding(method));
+            gDYNextSettingsModelSignatureLogged = YES;
+        }
+        return NO;
+    }
 
     IMP current = method_getImplementation(method);
     if (current == (IMP)DYNextSettingsSections) {
