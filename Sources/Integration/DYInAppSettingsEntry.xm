@@ -178,16 +178,11 @@ static void DYNextHookSettingsControllers(void) {
             if (method_getName(ownMethods[j]) == selector) { owns = YES; break; }
         }
         free(ownMethods);
-        if (!owns) {
-            class_addMethod(cls, selector, (IMP)DYNextViewDidAppear, method_getTypeEncoding(method));
-            Method added = class_getInstanceMethod(cls, selector);
-            Method superMethod = class_getInstanceMethod(class_getSuperclass(cls), selector);
-            IMP inherited = superMethod ? method_getImplementation(superMethod) : NULL;
-            if (added) method_setImplementation(added, (IMP)DYNextViewDidAppear);
-            current = inherited;
-        } else {
-            method_setImplementation(method, (IMP)DYNextViewDidAppear);
-        }
+        // Only hook classes that implement viewDidAppear themselves. Inherited
+        // implementations already pass through the hooked superclass; adding
+        // another override here could chain the replacement IMP into itself.
+        if (!owns) continue;
+        method_setImplementation(method, (IMP)DYNextViewDidAppear);
         if (current) gDYNextOriginalIMPs[name] = [NSValue valueWithPointer:current];
     }
     free(classes);
