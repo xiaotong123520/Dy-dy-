@@ -2,8 +2,6 @@
 #import <objc/runtime.h>
 #import "../Core/DYConfiguration.h"
 
-// Optional compatibility hook. The target class is resolved dynamically so
-// unsupported Douyin builds simply leave this module inactive.
 @interface DYNextCommentCopyElement : NSObject
 - (void)elementTapped;
 @end
@@ -37,7 +35,8 @@ static void DYRemoveAuthorPrefix(NSString *nickname, NSInteger previousChangeCou
 
 %hook DYNextCommentCopyElement
 - (void)elementTapped {
-    if (![DYConfiguration boolForKey:@"com.luotong.dynext.comment.copyClean"]) {
+    if (![DYConfiguration boolForKey:@"com.luotong.dynext.enabled"] ||
+        ![DYConfiguration boolForKey:@"com.luotong.dynext.comment.copyClean"]) {
         %orig;
         return;
     }
