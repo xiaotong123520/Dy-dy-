@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 #import "../Core/DYLicenseManager.h"
+#import "../UI/DYNextDisclaimerController.h"
 
 static const void *kDYNextEntryKey = &kDYNextEntryKey;
 static const void *kDYNextOwnerKey = &kDYNextOwnerKey;
@@ -49,7 +50,7 @@ static IMP DYNextIMPFromValue(NSValue *value) {
     table.tableHeaderView = header;
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 2; }
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 2 : 1; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 3 : 1; }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
     return section == 0 ? @"功能" : @"授权";
 }
@@ -67,12 +68,17 @@ static IMP DYNextIMPFromValue(NSValue *value) {
         toggle.on = [defaults objectForKey:@"com.luotong.dynext.enabled"] ? [defaults boolForKey:@"com.luotong.dynext.enabled"] : YES;
         [toggle addTarget:self action:@selector(toggleChanged:) forControlEvents:UIControlEventValueChanged];
         cell.accessoryView = toggle;
-    } else if (indexPath.section == 0) {
+    } else if (indexPath.section == 0 && indexPath.row == 1) {
         cell.textLabel.text = @"版本信息";
         cell.detailTextLabel.text = @"DYNext 0.4.x";
+    } else if (indexPath.section == 0) {
+        cell.textLabel.text = @"功能使用须知";
+        cell.detailTextLabel.text = @"查看功能范围与免责声明";
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        cell.selectionStyle = UITableViewCellSelectionStyleDefault;
     } else {
-        cell.textLabel.text = @"设备授权状态";
-        cell.detailTextLabel.text = [[DYLicenseManager shared] statusText] ?: @"尚未授权";
+        cell.textLabel.text = @"关注作者授权";
+        cell.detailTextLabel.text = @"关注状态验证模块待接入";
         cell.detailTextLabel.numberOfLines = 0;
     }
     return cell;
@@ -80,6 +86,25 @@ static IMP DYNextIMPFromValue(NSValue *value) {
 - (void)toggleChanged:(UISwitch *)sender {
     NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"com.luotong.dynext"];
     [defaults setBool:sender.isOn forKey:@"com.luotong.dynext.enabled"];
+}
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    if (indexPath.section != 0 || indexPath.row != 2) return;
+    DYNextDisclaimerController *controller = [DYNextDisclaimerController new];
+    __weak typeof(self) weakSelf = self;
+    controller.completion = ^(BOOL accepted) {
+        [controller dismissViewControllerAnimated:YES completion:^{
+            if (!accepted) return;
+            NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"com.luotong.dynext"];
+            [defaults setBool:YES forKey:@"com.luotong.dynext.disclaimer.accepted"];
+            UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"已确认" message:@"已记录本机免责声明确认。" preferredStyle:UIAlertControllerStyleAlert];
+            [alert addAction:[UIAlertAction actionWithTitle:@"知道了" style:UIAlertActionStyleDefault handler:nil]];
+            [weakSelf presentViewController:alert animated:YES completion:nil];
+        }];
+    };
+    controller.modalPresentationStyle = UIModalPresentationOverFullScreen;
+    controller.modalTransitionStyle = UIModalTransitionStyleCrossDissolve;
+    [self presentViewController:controller animated:YES completion:nil];
 }
 @end
 
