@@ -22,7 +22,7 @@
         @"com.luotong.dynext.theme.accent",
         @"com.luotong.dynext.appearance.enabled",
         @"com.luotong.dynext.material.navigation",
-        @"com.luotong.dynext.material.tabbar",@"com.luotong.dynext.appearance.enabled",@"com.luotong.dynext.material.navigation",@"com.luotong.dynext.material.tabbar",
+        @"com.luotong.dynext.material.tabbar",
         @"com.luotong.dynext.comment.copyClean",
         @"com.luotong.dynext.networkAudit.enabled",
         @"com.luotong.dynext.filter.sponsored",
@@ -103,7 +103,7 @@
         @"com.luotong.dynext.theme.accent": @"",
         @"com.luotong.dynext.appearance.enabled": @0,
         @"com.luotong.dynext.material.navigation": @0,
-        @"com.luotong.dynext.material.tabbar": @0,@"com.luotong.dynext.appearance.enabled": @0,@"com.luotong.dynext.material.navigation": @0,@"com.luotong.dynext.material.tabbar": @0,
+        @"com.luotong.dynext.material.tabbar": @0,
         @"com.luotong.dynext.comment.copyClean": @0,
         @"com.luotong.dynext.networkAudit.enabled": @0,
         @"com.luotong.dynext.filter.sponsored": @0,
@@ -135,7 +135,7 @@
 
 
 - (void)importLicenseProfile:(PSSpecifier *)specifier {
-    UTType *profileType = [UTType typeWithFilenameExtension:@"mobileconfig" conformingTo:UTTypeData];
+    UTType *profileType = [UTType typeWithFilenameExtension:@"mobileconfig" conformingToType:UTTypeData];
     UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:(profileType ? @[profileType] : @[UTTypeData]) asCopy:YES];
     picker.delegate = self;
     picker.allowsMultipleSelection = NO;
