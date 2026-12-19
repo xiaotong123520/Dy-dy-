@@ -13,7 +13,7 @@ UTF-8 JSON 示例：
 ## 签发流程
 
 1. 授权维护者自行生成 RSA-2048 密钥对：openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out dynext-private.pem。
-2. 导出公钥 DER Base64：openssl pkey -in dynext-private.pem -pubout -outform DER | base64 -w0。
+2. 导出公钥 DER Base64：openssl pkey -in dynext-private.pem -pubout -out dynext-public.pem；openssl rsa -pubin -in dynext-public.pem -RSAPublicKey_out -outform DER | base64 -w0。
 3. 将 DER Base64 替换 Sources/Core/DYLicenseManager.m 的 DYLicensePublicKey，重新编译发布。私钥只离线保管，绝不提交仓库或放进插件。
 4. 创建上述 JSON，然后运行 scripts/sign-license.sh dynext-private.pem license.json license.txt。
 5. 将 license.txt 内容交给授权用户；用户粘贴到 DYNext 设置页完成激活。
