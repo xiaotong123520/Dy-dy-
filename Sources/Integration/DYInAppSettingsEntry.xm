@@ -149,15 +149,39 @@ static void DYNextInstallEntry(UIViewController *controller) {
     }
 }
 
+static BOOL DYNextViewContainsPluginSettingsMarkers(UIView *view) {
+    if (!view) return NO;
+    if ([view isKindOfClass:UILabel.class]) {
+        NSString *value = ((UILabel *)view).text ?: @"";
+        if ([value localizedCaseInsensitiveContainsString:@"DY778"] ||
+            [value localizedCaseInsensitiveContainsString:@"DYins"] ||
+            [value localizedCaseInsensitiveContainsString:@"插件收纳"] ||
+            [value localizedCaseInsensitiveContainsString:@"抖音助手"]) return YES;
+    }
+    if ([view isKindOfClass:UIButton.class]) {
+        NSString *value = ((UIButton *)view).currentTitle ?: @"";
+        if ([value localizedCaseInsensitiveContainsString:@"DY778"] ||
+            [value localizedCaseInsensitiveContainsString:@"DYins"] ||
+            [value localizedCaseInsensitiveContainsString:@"插件收纳"] ||
+            [value localizedCaseInsensitiveContainsString:@"抖音助手"]) return YES;
+    }
+    for (UIView *child in view.subviews) {
+        if (DYNextViewContainsPluginSettingsMarkers(child)) return YES;
+    }
+    return NO;
+}
+
 static void DYNextViewDidAppear(id self, SEL selector, BOOL animated) {
     Class cls = object_getClass(self);
     NSValue *stored = gDYNextOriginalIMPs[NSStringFromClass(cls)];
     IMP original = DYNextIMPFromValue(stored);
     if (original) ((void (*)(id, SEL, BOOL))original)(self, selector, animated);
-    NSString *name = NSStringFromClass(cls);
-    if ([name localizedCaseInsensitiveContainsString:@"setting"]) {
-        dispatch_async(dispatch_get_main_queue(), ^{ DYNextInstallEntry((UIViewController *)self); });
-    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIViewController *controller = (UIViewController *)self;
+        if (controller.isViewLoaded && DYNextViewContainsPluginSettingsMarkers(controller.view)) {
+            DYNextInstallEntry(controller);
+        }
+    });
 }
 
 static BOOL DYNextIsViewControllerClass(Class cls) {
@@ -175,8 +199,7 @@ static void DYNextHookSettingsControllers(void) {
     SEL selector = @selector(viewDidAppear:);
     for (int i = 0; i < count; i++) {
         Class cls = classes[i];
-        NSString *name = NSStringFromClass(cls);
-        if (!DYNextIsViewControllerClass(cls) || ![name localizedCaseInsensitiveContainsString:@"setting"]) continue;
+        if (!DYNextIsViewControllerClass(cls)) continue;
         Method method = class_getInstanceMethod(cls, selector);
         if (!method) continue;
         IMP current = method_getImplementation(method);
