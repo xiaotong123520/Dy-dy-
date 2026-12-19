@@ -10,7 +10,8 @@ DYNext_FILES := Sources/DYNext.x \
     Sources/Core/DYModuleRegistry.m \
     Sources/Modules/DYNetworkAudit.m \
     Sources/Modules/DYThemeModule.xm \
-    Sources/Modules/DYCommentCopyModule.xm
+    Sources/Modules/DYCommentCopyModule.xm \
+    Sources/Modules/DYContentFilterModule.xm
 DYNext_CFLAGS := -fobjc-arc -Wall -Wextra -Werror=return-type
 DYNext_FRAMEWORKS := Foundation UIKit
 DYNext_LOGOS_DEFAULT_GENERATOR := internal
