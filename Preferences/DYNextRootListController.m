@@ -6,7 +6,9 @@
 @interface DYNextRootListController : PSListController <UIDocumentPickerDelegate>
 @end
 
-@implementation DYNextRootListController
+@implementation DYNextRootListController {
+    BOOL _isPickingLicenseProfile;
+}
 - (NSArray *)specifiers {
     if (!_specifiers) _specifiers = [self loadSpecifiersFromPlistName:@"Root" target:self];
     return _specifiers;
@@ -65,6 +67,21 @@
 - (void)documentPicker:(UIDocumentPickerViewController *)controller didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
     NSURL *url = urls.firstObject;
     if (!url) return;
+    if (_isPickingLicenseProfile) {
+        _isPickingLicenseProfile = NO;
+        BOOL accessed = [url startAccessingSecurityScopedResource];
+        NSError *licenseReadError = nil;
+        NSData *profileData = [NSData dataWithContentsOfURL:url options:0 error:&licenseReadError];
+        if (accessed) [url stopAccessingSecurityScopedResource];
+        if (!profileData) { [self showMessage:@"描述文件读取失败" detail:licenseReadError.localizedDescription ?: @"无法读取文件。"]; return; }
+        NSString *activationError = nil;
+        if ([[DYLicenseManager shared] activateMobileConfigData:profileData error:&activationError]) {
+            [self showMessage:@"描述文件授权成功" detail:[[DYLicenseManager shared] statusText]];
+        } else {
+            [self showMessage:@"描述文件授权失败" detail:activationError ?: @"签名验证失败。"];
+        }
+        return;
+    }
     BOOL accessed = [url startAccessingSecurityScopedResource];
     NSError *error = nil;
     NSData *data = [NSData dataWithContentsOfURL:url options:0 error:&error];
@@ -116,6 +133,29 @@
 }
 
 
+
+- (void)importLicenseProfile:(PSSpecifier *)specifier {
+    UTType *profileType = [UTType typeWithFilenameExtension:@"mobileconfig" conformingTo:UTTypeData];
+    UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:(profileType ? @[profileType] : @[UTTypeData]) asCopy:YES];
+    picker.delegate = self;
+    picker.allowsMultipleSelection = NO;
+    _isPickingLicenseProfile = YES;
+    [self presentViewController:picker animated:YES completion:nil];
+}
+
+- (void)showLicenseStatus:(PSSpecifier *)specifier {
+    [self showMessage:@"DYNext 授权状态" detail:[[DYLicenseManager shared] statusText]];
+}
+
+- (void)clearLicense:(PSSpecifier *)specifier {
+    UIAlertController *confirm = [UIAlertController alertControllerWithTitle:@"清除本地授权？" message:@"清除后 DYNext 功能模块将停止启动。你可以随时重新导入有效描述文件。" preferredStyle:UIAlertControllerStyleAlert];
+    [confirm addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+    [confirm addAction:[UIAlertAction actionWithTitle:@"清除授权" style:UIAlertActionStyleDestructive handler:^(__unused UIAlertAction *action) {
+        [[DYLicenseManager shared] clearLocalLicense];
+        [self showMessage:@"授权已清除" detail:[[DYLicenseManager shared] statusText]];
+    }]];
+    [self presentViewController:confirm animated:YES completion:nil];
+}
 - (void)activateLicense:(PSSpecifier *)specifier {
     NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"com.luotong.dynext"];
     NSString *license = [defaults stringForKey:@"com.luotong.dynext.license.input"] ?: @"";
