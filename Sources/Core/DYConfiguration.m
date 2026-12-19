@@ -1,14 +1,23 @@
 #import "DYConfiguration.h"
+static NSString * const DYPreferencesDomain = @"com.luotong.dynext";
 @implementation DYConfiguration
++ (NSUserDefaults *)preferences {
+    return [[NSUserDefaults alloc] initWithSuiteName:DYPreferencesDomain];
+}
 + (void)registerDefaults {
-    [[NSUserDefaults standardUserDefaults] registerDefaults:@{
+    [[self preferences] registerDefaults:@{
         @"com.luotong.dynext.enabled": @YES,
         @"com.luotong.dynext.networkAudit.enabled": @NO,
-        @"com.luotong.dynext.ui.enabled": @NO,
-        @"com.luotong.dynext.media.enabled": @NO
+        @"com.luotong.dynext.theme.enabled": @NO,
+        @"com.luotong.dynext.theme.accent": @"5B7CFA",
+        @"com.luotong.dynext.comment.copyClean": @NO
     }];
 }
 + (BOOL)boolForKey:(NSString *)key {
-    return [[NSUserDefaults standardUserDefaults] boolForKey:key];
+    return [[self preferences] boolForKey:key];
+}
++ (NSString *)stringForKey:(NSString *)key {
+    id value = [[self preferences] objectForKey:key];
+    return [value isKindOfClass:NSString.class] ? value : nil;
 }
 @end
