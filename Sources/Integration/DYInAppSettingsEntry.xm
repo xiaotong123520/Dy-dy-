@@ -65,7 +65,7 @@ static IMP DYNextIMPFromValue(NSValue *value) {
         cell.textLabel.text = @"启用 DYNext";
         UISwitch *toggle = [UISwitch new];
         NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"com.luotong.dynext"];
-        toggle.on = [defaults objectForKey:@"com.luotong.dynext.enabled"] ? [defaults boolForKey:@"com.luotong.dynext.enabled"] : YES;
+        toggle.on = [defaults boolForKey:@"com.luotong.dynext.disclaimer.accepted"] && [defaults boolForKey:@"com.luotong.dynext.enabled"];
         [toggle addTarget:self action:@selector(toggleChanged:) forControlEvents:UIControlEventValueChanged];
         cell.accessoryView = toggle;
     } else if (indexPath.section == 0 && indexPath.row == 1) {
@@ -85,7 +85,28 @@ static IMP DYNextIMPFromValue(NSValue *value) {
 }
 - (void)toggleChanged:(UISwitch *)sender {
     NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"com.luotong.dynext"];
-    [defaults setBool:sender.isOn forKey:@"com.luotong.dynext.enabled"];
+    if (!sender.isOn) {
+        [defaults setBool:NO forKey:@"com.luotong.dynext.enabled"];
+        return;
+    }
+    if ([defaults boolForKey:@"com.luotong.dynext.disclaimer.accepted"]) {
+        [defaults setBool:YES forKey:@"com.luotong.dynext.enabled"];
+        return;
+    }
+    sender.on = NO;
+    DYNextDisclaimerController *controller = [DYNextDisclaimerController new];
+    __weak typeof(self) weakSelf = self;
+    controller.completion = ^(BOOL accepted) {
+        [controller dismissViewControllerAnimated:YES completion:^{
+            if (!accepted) return;
+            [defaults setBool:YES forKey:@"com.luotong.dynext.disclaimer.accepted"];
+            [defaults setBool:YES forKey:@"com.luotong.dynext.enabled"];
+            [weakSelf.tableView reloadData];
+        }];
+    };
+    controller.modalPresentationStyle = UIModalPresentationOverFullScreen;
+    controller.modalTransitionStyle = UIModalTransitionStyleCrossDissolve;
+    [self presentViewController:controller animated:YES completion:nil];
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
