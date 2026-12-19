@@ -7,7 +7,9 @@
 ## 当前实现
 - 仅在抖音 bundle ID `com.ss.iphone.ugc.Aweme` 加载。
 - Preferences 设置页：本地离线授权激活、总开关、全局强调色、广告卡片过滤、商品卡片过滤、评论复制清理、被动网络审计、配置导入/导出。
-- 本地授权：RSA-2048 / SHA-256 离线验签；无授权服务器请求、无设备绑定；无有效 DYNext 许可证时不启动功能模块。签发流程见 `docs/LOCAL-LICENSE.md`。
+- 现有本地授权：RSA-2048 / SHA-256 离线验签；无授权服务器请求、无设备绑定；无有效 DYNext 许可证时不启动功能模块。该机制是旧版通用授权，不满足一机一授权。
+- 新增设备身份基础组件：P-256 本机密钥生成、Secure Enclave 优先、ThisDeviceOnly Keychain 回退、公钥指纹与挑战签名。当前仅完成密钥组件，尚未接入授权 UI、服务端签发、SCEP 描述文件安装后读取或完整验签流程。
+- 设备绑定方案与 API 草案见 `docs/DEVICE-BOUND-LICENSE-ROADMAP.md`、`docs/DEVICE-LICENSE-API.md`。
 - 全局强调色：开关开启且 HEX 有效时修改当前控制器 view 的 tintColor。
 - 评论复制清理：仅在用户主动触发原生复制、且开关开启时尝试移除剪贴板作者前缀；目标类/方法不存在时不安装。
 - 本地卡片过滤：只检查视图自身的 `accessibilityIdentifier` 是否包含预设标记；不扫描文本、不修改网络请求、不改变服务端推荐/广告统计。默认关闭；关闭开关后会恢复插件此前隐藏的视图状态。
@@ -40,7 +42,5 @@ rootful 使用 Theos 默认 scheme：`make clean package`。
 ## 许可证
 本仓库原创代码采用 MIT。第三方代码仍受其各自许可证及额外限制约束；本仓库许可证不会覆盖第三方作品。
 
-
-## 本地描述文件授权
-
-DYNext 支持导入 `.mobileconfig` 授权载体，在本机验证 RSA-2048 / SHA-256 签名；支持查看状态、重新导入和清除授权。导入不会安装 MDM 或系统配置。签发工具与格式说明见 `scripts/create-mobileconfig.py` 和 `docs/MOBILECONFIG-LICENSE.md`。
+## 旧版本地描述文件授权
+旧版 `.mobileconfig` 导入只读取自定义 plist 载荷并做 RSA 验签，不会触发 iOS 系统安装流程，也不绑定设备。它不能作为一机一授权方案。设备绑定实现进度以 DEVICE-BOUND-LICENSE-ROADMAP.md 为准。
