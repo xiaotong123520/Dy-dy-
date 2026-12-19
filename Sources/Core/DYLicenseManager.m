@@ -57,11 +57,65 @@ static NSString * const DYLicensePublicKey = @"MIIBCgKCAQEAyKRtRf1N6iuh+0uEbWmql
     if (![self verifyLicense:trimmed payload:nil error:error]) return NO;
     NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:DYLicenseDomain];
     [defaults setObject:trimmed forKey:DYLicenseTokenKey];
+    [defaults setObject:@"manual" forKey:@"com.luotong.dynext.license.source"];
     [defaults removeObjectForKey:@"com.luotong.dynext.license.input"];
     [defaults synchronize];
     return YES;
 }
 
+- (BOOL)activateMobileConfigData:(NSData *)data error:(NSString **)error {
+    if (data.length == 0) { if (error) *error = @"描述文件为空。"; return NO; }
+    NSError *parseError = nil;
+    id root = [NSPropertyListSerialization propertyListWithData:data options:NSPropertyListImmutable format:nil error:&parseError];
+    if (![root isKindOfClass:NSDictionary.class]) { if (error) *error = @"不是有效的 iOS 配置描述文件（plist）。"; return NO; }
+    NSDictionary *profile = (NSDictionary *)root;
+    id content = profile[@"PayloadContent"];
+    if (![content isKindOfClass:NSArray.class]) { if (error) *error = @"描述文件中没有 PayloadContent。"; return NO; }
+    NSDictionary *licensePayload = nil;
+    NSString *signatureB64 = nil;
+    for (id item in (NSArray *)content) {
+        if (![item isKindOfClass:NSDictionary.class]) continue;
+        NSDictionary *payload = (NSDictionary *)item;
+        if (![payload[@"PayloadType"] isEqual:@"com.luotong.dynext.license"]) continue;
+        if ([payload[@"DYNextLicense"] isKindOfClass:NSDictionary.class]) licensePayload = payload[@"DYNextLicense"];
+        if ([payload[@"DYNextSignature"] isKindOfClass:NSString.class]) signatureB64 = payload[@"DYNextSignature"];
+        break;
+    }
+    if (!licensePayload || signatureB64.length == 0) { if (error) *error = @"未找到 DYNext 签名授权载荷。"; return NO; }
+    NSError *jsonError = nil;
+    NSData *payloadData = [NSJSONSerialization dataWithJSONObject:licensePayload options:NSJSONWritingSortedKeys error:&jsonError];
+    NSData *signatureData = [[NSData alloc] initWithBase64EncodedString:signatureB64 options:NSDataBase64DecodingIgnoreUnknownCharacters];
+    NSData *publicKeyData = [[NSData alloc] initWithBase64EncodedString:DYLicensePublicKey options:0];
+    if (!payloadData || !signatureData || !publicKeyData) { if (error) *error = @"描述文件签名数据格式无效。"; return NO; }
+    NSDictionary *attributes = @{ (__bridge id)kSecAttrKeyType: (__bridge id)kSecAttrKeyTypeRSA, (__bridge id)kSecAttrKeyClass: (__bridge id)kSecAttrKeyClassPublic, (__bridge id)kSecAttrKeySizeInBits: @2048 };
+    CFErrorRef keyError = NULL;
+    SecKeyRef publicKey = SecKeyCreateWithData((__bridge CFDataRef)publicKeyData, (__bridge CFDictionaryRef)attributes, &keyError);
+    if (!publicKey) { if (keyError) CFRelease(keyError); if (error) *error = @"内置授权公钥无法载入。"; return NO; }
+    CFErrorRef verifyError = NULL;
+    BOOL verified = SecKeyVerifySignature(publicKey, kSecKeyAlgorithmRSASignatureMessagePKCS1v15SHA256, (__bridge CFDataRef)payloadData, (__bridge CFDataRef)signatureData, &verifyError);
+    CFRelease(publicKey);
+    if (verifyError) CFRelease(verifyError);
+    if (!verified) { if (error) *error = @"描述文件签名验证失败，文件可能被篡改或并非由 DYNext 签发。"; return NO; }
+    if (![licensePayload[@"product"] isEqual:@"DYNext"] || ![licensePayload[@"license_id"] isKindOfClass:NSString.class]) { if (error) *error = @"授权载荷不属于 DYNext 或缺少授权编号。"; return NO; }
+    id expiry = licensePayload[@"expires_at"];
+    if (expiry && expiry != NSNull.null && (![expiry respondsToSelector:@selector(doubleValue)] || [expiry doubleValue] <= NSDate.date.timeIntervalSince1970)) { if (error) *error = @"描述文件授权已过期或有效期无效。"; return NO; }
+    NSDictionary *envelope = @{ @"payload": [payloadData base64EncodedStringWithOptions:0], @"signature": [signatureData base64EncodedStringWithOptions:0] };
+    NSData *envelopeData = [NSJSONSerialization dataWithJSONObject:envelope options:NSJSONWritingSortedKeys error:&jsonError];
+    if (!envelopeData) { if (error) *error = @"无法保存授权数据。"; return NO; }
+    NSString *token = [envelopeData base64EncodedStringWithOptions:0];
+    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:DYLicenseDomain];
+    [defaults setObject:token forKey:DYLicenseTokenKey];
+    [defaults setObject:@"mobileconfig" forKey:@"com.luotong.dynext.license.source"];
+    [defaults synchronize];
+    return YES;
+}
+
+- (void)clearLocalLicense {
+    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:DYLicenseDomain];
+    [defaults removeObjectForKey:DYLicenseTokenKey];
+    [defaults removeObjectForKey:@"com.luotong.dynext.license.source"];
+    [defaults synchronize];
+}
 - (BOOL)isLicensed {
     NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:DYLicenseDomain];
     NSString *token = [defaults stringForKey:DYLicenseTokenKey];
@@ -71,10 +125,12 @@ static NSString * const DYLicensePublicKey = @"MIIBCgKCAQEAyKRtRf1N6iuh+0uEbWmql
 - (NSString *)statusText {
     NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:DYLicenseDomain];
     NSString *token = [defaults stringForKey:DYLicenseTokenKey];
-    if (token.length == 0) return @"未激活：请粘贴 DYNext 离线许可证并验证。";
+    if (token.length == 0) return @"未激活：请导入 DYNext.mobileconfig 描述文件。";
     NSString *error = nil;
     NSDictionary *payload = nil;
     if (![self verifyLicense:token payload:&payload error:&error]) return [NSString stringWithFormat:@"许可证无效：%@", error ?: @"校验失败"];
-    return [NSString stringWithFormat:@"本地授权有效 · %@", payload[@"license_id"]];
+    NSString *source = [defaults stringForKey:@"com.luotong.dynext.license.source"];
+    NSString *sourceLabel = [source isEqualToString:@"mobileconfig"] ? @"描述文件" : @"手动许可证";
+    return [NSString stringWithFormat:@"已激活 · %@ · %@", sourceLabel, payload[@"license_id"]];
 }
 @end
