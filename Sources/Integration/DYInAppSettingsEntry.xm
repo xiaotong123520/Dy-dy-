@@ -7,6 +7,16 @@ static const void *kDYNextOwnerKey = &kDYNextOwnerKey;
 static const void *kDYNextTargetKey = &kDYNextTargetKey;
 static NSMutableDictionary<NSString *, NSValue *> *gDYNextOriginalIMPs;
 
+static NSValue *DYNextValueForIMP(IMP implementation) {
+    return [NSValue value:&implementation withObjCType:@encode(IMP)];
+}
+
+static IMP DYNextIMPFromValue(NSValue *value) {
+    IMP implementation = NULL;
+    if (value) [value getValue:&implementation];
+    return implementation;
+}
+
 @interface DYNextInAppSettingsController : UIViewController <UITableViewDataSource, UITableViewDelegate>
 @end
 
@@ -142,7 +152,7 @@ static void DYNextInstallEntry(UIViewController *controller) {
 static void DYNextViewDidAppear(id self, SEL selector, BOOL animated) {
     Class cls = object_getClass(self);
     NSValue *stored = gDYNextOriginalIMPs[NSStringFromClass(cls)];
-    IMP original = stored ? (IMP)stored.pointerValue : NULL;
+    IMP original = DYNextIMPFromValue(stored);
     if (original) ((void (*)(id, SEL, BOOL))original)(self, selector, animated);
     NSString *name = NSStringFromClass(cls);
     if ([name localizedCaseInsensitiveContainsString:@"setting"]) {
@@ -183,7 +193,7 @@ static void DYNextHookSettingsControllers(void) {
         // another override here could chain the replacement IMP into itself.
         if (!owns) continue;
         method_setImplementation(method, (IMP)DYNextViewDidAppear);
-        if (current) gDYNextOriginalIMPs[name] = [NSValue valueWithPointer:current];
+        if (current) gDYNextOriginalIMPs[name] = DYNextValueForIMP(current);
     }
     free(classes);
 }
@@ -199,7 +209,7 @@ static void DYNextHookSettingsControllers(void) {
                 Method method = class_getInstanceMethod(base, @selector(viewDidAppear:));
                 if (method && method_getImplementation(method) != (IMP)DYNextViewDidAppear) {
                     IMP original = method_getImplementation(method);
-                    gDYNextOriginalIMPs[NSStringFromClass(base)] = [NSValue valueWithPointer:original];
+                    gDYNextOriginalIMPs[NSStringFromClass(base)] = DYNextValueForIMP(original);
                     method_setImplementation(method, (IMP)DYNextViewDidAppear);
                 }
             }
