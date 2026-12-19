@@ -11,6 +11,7 @@ DYNext_FILES := Sources/DYNext.x \
     Sources/Core/DYLicenseManager.m \
     Sources/Core/DYDeviceIdentity.m \
     Sources/Core/DYModuleRegistry.m \
+    Sources/UI/DYNextDisclaimerController.m \
     Sources/Modules/DYNetworkAudit.m \
     Sources/Modules/DYThemeModule.xm \
     Sources/Modules/DYAppearanceModule.xm \
