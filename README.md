@@ -2,7 +2,7 @@
 
 独立开发的 iOS 越狱版抖音 Tweak，采用 Objective-C / Logos / Theos。GitHub 仓库：`xiaotong123520/Dy-dy-`。
 
-> **当前状态：0.4.0 开发版。** 已加入全局强调色、实验性评论复制清理、本地卡片显示过滤、设置 JSON 备份/恢复，以及基础隐私边界。尚未完成真机兼容性验证，不是 DYIns / DYKiller / DYYY / Huami 的完整替代品。
+> **当前状态：0.4.1 开发版。** 已加入全局强调色、导航栏/底栏系统材质外观、实验性评论复制清理、本地卡片显示过滤、设置 JSON 备份/恢复，以及基础隐私边界。尚未完成真机兼容性验证，不是 DYIns / DYKiller / DYYY / Huami 的完整替代品。
 
 ## 当前实现
 - 仅在抖音 bundle ID `com.ss.iphone.ugc.Aweme` 加载。
