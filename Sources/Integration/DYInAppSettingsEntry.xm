@@ -174,6 +174,9 @@ static void DYNextPresentSettings(UIViewController *source) {
     [top presentViewController:navigation animated:YES completion:nil];
 }
 
+static BOOL gDYNextSettingsInsertLogged = NO;
+static UIImage *DYNextSettingsEntryIcon(void);
+
 static id DYNextSettingsSections(id owner, SEL selector) {
     id value = ((id (*)(id, SEL))gDYNextOriginalSections)(owner, selector);
     if (![value isKindOfClass:NSArray.class]) return value;
@@ -275,7 +278,6 @@ static BOOL gDYNextSettingsHookInstalled = NO;
 static BOOL gDYNextSettingsCellHookInstalled = NO;
 static BOOL gDYNextSettingsHookLogged = NO;
 static BOOL gDYNextSettingsCellHookLogged = NO;
-static BOOL gDYNextSettingsInsertLogged = NO;
 static void (*gDYNextOriginalCellUpdate)(id, SEL);
 
 static void DYNextSettingsCellUpdate(id cell, SEL selector) {
