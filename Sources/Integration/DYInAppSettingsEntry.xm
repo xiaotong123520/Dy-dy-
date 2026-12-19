@@ -565,8 +565,11 @@ static void DYNextShowLoadDiagnostic(void) {
     }
     if (!window) return;
     gDYNextLoadDiagnosticShown = YES;
-    UILabel *banner = [[UILabel alloc] initWithFrame:CGRectZero];
-    banner.translatesAutoresizingMaskIntoConstraints = NO;
+    CGFloat bannerWidth = MIN(window.bounds.size.width - 32, 360);
+    UILabel *banner = [[UILabel alloc] initWithFrame:CGRectMake(
+        (window.bounds.size.width - bannerWidth) / 2, 54, bannerWidth, 36)];
+    banner.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin |
+                              UIViewAutoresizingFlexibleRightMargin;
     banner.text = @"DYNext 已加载 · 正在检测抖音设置 Hook";
     banner.textColor = UIColor.whiteColor;
     banner.backgroundColor = [UIColor colorWithRed:0.12 green:0.42 blue:0.24 alpha:0.96];
@@ -576,17 +579,11 @@ static void DYNextShowLoadDiagnostic(void) {
     banner.clipsToBounds = YES;
     banner.alpha = 0;
     [window addSubview:banner];
-    [NSLayoutConstraint activateConstraints:@[
-        [banner.centerXAnchor constraintEqualToAnchor:window.centerXAnchor],
-        [banner.topAnchor constraintEqualToAnchor:window.safeAreaLayoutGuide.topAnchor constant:8],
-        [banner.widthAnchor constraintLessThanOrEqualToAnchor:window.widthAnchor constant:-32],
-        [banner.heightAnchor constraintEqualToConstant:36]
-    ]];
     [UIView animateWithDuration:0.2 animations:^{ banner.alpha = 1; }];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         [UIView animateWithDuration:0.25 animations:^{ banner.alpha = 0; }
-                         completion:^(__unused BOOL finished) { [banner removeFromSuperview]; }];
+                         completion:^(BOOL finished) { (void)finished; [banner removeFromSuperview]; }];
     });
 }
 
