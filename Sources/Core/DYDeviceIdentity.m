@@ -38,15 +38,38 @@ static NSString * const DYIdentityTagString = @"com.luotong.dynext.device.identi
 - (BOOL)createKeyWithSecureEnclave:(BOOL)useSecureEnclave error:(NSError **)error {
     NSMutableDictionary *privateAttributes = [@{
         (__bridge id)kSecAttrIsPermanent:@YES,
-        (__bridge id)kSecAttrApplicationTag:[self applicationTag],
-        (__bridge id)kSecAttrAccessible:(__bridge id)kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        (__bridge id)kSecAttrApplicationTag:[self applicationTag]
     } mutableCopy];
-    if (useSecureEnclave) privateAttributes[(__bridge id)kSecAttrTokenID] = (__bridge id)kSecAttrTokenIDSecureEnclave;
-    NSDictionary *attributes = @{
+
+    NSMutableDictionary *attributes = [@{
         (__bridge id)kSecAttrKeyType:(__bridge id)kSecAttrKeyTypeECSECPrimeRandom,
         (__bridge id)kSecAttrKeySizeInBits:@256,
         (__bridge id)kSecPrivateKeyAttrs:privateAttributes
-    };
+    } mutableCopy];
+
+    if (useSecureEnclave) {
+        // Secure Enclave keys require the token identifier at the top-level key attributes
+        // and an access-control object that restricts use to private-key operations.
+        CFErrorRef accessError = NULL;
+        SecAccessControlRef access = SecAccessControlCreateWithFlags(
+            kCFAllocatorDefault,
+            kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+            kSecAccessControlPrivateKeyUsage,
+            &accessError
+        );
+        if (!access) {
+            if (error && accessError) *error = CFBridgingRelease(accessError);
+            else if (accessError) CFRelease(accessError);
+            return NO;
+        }
+        privateAttributes[(__bridge id)kSecAttrAccessControl] = (__bridge_transfer id)access;
+        attributes[(__bridge id)kSecAttrTokenID] = (__bridge id)kSecAttrTokenIDSecureEnclave;
+    } else {
+        // Software-key fallback remains device-only, but is not hardware-backed.
+        privateAttributes[(__bridge id)kSecAttrAccessible] =
+            (__bridge id)kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
+    }
+
     CFErrorRef cfError = NULL;
     SecKeyRef key = SecKeyCreateRandomKey((__bridge CFDictionaryRef)attributes, &cfError);
     if (key) {
