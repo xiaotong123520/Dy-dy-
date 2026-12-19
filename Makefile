@@ -22,7 +22,7 @@ DYNext_FILES := Sources/DYNext.x \
     Sources/Modules/DYContentFilterModule.xm \
     $(wildcard Sources/DY778/*.m)
 DYNext_CFLAGS := -fobjc-arc -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations -ISources/DY778 -DDY778_BUILD_TIME='"DYNext port"' 
-DYNext_FRAMEWORKS := Foundation UIKit Security AudioToolbox CoreGraphics QuartzCore WebKit AVKit AVFoundation CoreMedia Photos QuickLook UserNotifications ImageIO JavaScriptCore UniformTypeIdentifiers
+DYNext_FRAMEWORKS := Foundation UIKit Security AudioToolbox CoreGraphics QuartzCore WebKit AVKit AVFoundation CoreMedia Photos PhotosUI QuickLook UserNotifications ImageIO JavaScriptCore UniformTypeIdentifiers
 DYNext_LIBRARIES := sqlite3 z
 # Match DY778's non-jailbreak-safe link strategy: avoid Theos auto-linking
 # substrate/hooking runtimes into the standalone dylib injected by LCSign.
