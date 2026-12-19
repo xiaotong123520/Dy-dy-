@@ -227,27 +227,49 @@ static id DYNextSettingsSections(id owner, SEL selector) {
     return result;
 }
 
-static void DYNextInstallSettingsHook(void) {
+static BOOL gDYNextSettingsHookInstalled = NO;
+
+static BOOL DYNextInstallSettingsHook(void) {
+    if (gDYNextSettingsHookInstalled) return YES;
+
     Class cls = NSClassFromString(@"AWESettingsViewModel");
+    if (!cls) return NO;
+
     SEL selector = NSSelectorFromString(@"sectionDataArray");
     Method method = class_getInstanceMethod(cls, selector);
-    if (!method) return;
+    if (!method) return NO;
 
     NSMethodSignature *signature =
         [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(method)];
-    if (signature.numberOfArguments != 2 || signature.methodReturnType[0] != '@') return;
+    if (signature.numberOfArguments != 2 || signature.methodReturnType[0] != '@') return NO;
 
     IMP current = method_getImplementation(method);
-    if (current == (IMP)DYNextSettingsSections) return;
+    if (current == (IMP)DYNextSettingsSections) {
+        gDYNextSettingsHookInstalled = YES;
+        return YES;
+    }
+
     gDYNextOriginalSections = current;
     method_setImplementation(method, (IMP)DYNextSettingsSections);
+    gDYNextSettingsHookInstalled = YES;
+    return YES;
+}
+
+// The app can load its settings model lazily, after the tweak constructor runs.
+static void DYNextScheduleSettingsHookRetry(void) {
+    if (DYNextInstallSettingsHook()) return;
+
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        DYNextScheduleSettingsHookRetry();
+    });
 }
 
 %ctor {
     @autoreleasepool {
         if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.ss.iphone.ugc.Aweme"]) return;
         dispatch_async(dispatch_get_main_queue(), ^{
-            DYNextInstallSettingsHook();
+            DYNextScheduleSettingsHookRetry();
         });
     }
 }
