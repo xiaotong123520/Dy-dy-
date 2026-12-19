@@ -1,6 +1,5 @@
 #import "DYLicenseManager.h"
 #import <Security/Security.h>
-#import "DYDeviceIdentity.h"
 
 static NSString * const DYLicenseDomain = @"com.luotong.dynext";
 static NSString * const DYLicenseTokenKey = @"com.luotong.dynext.license.token";
@@ -44,15 +43,6 @@ static NSString * const DYLicensePublicKey = @"MIIBCgKCAQEAyKRtRf1N6iuh+0uEbWmql
     if (![payloadObject isKindOfClass:NSDictionary.class]) { if (errorOut) *errorOut = @"许可证载荷无效。"; return NO; }
     NSDictionary *payload = payloadObject;
     if (![payload[@"product"] isEqual:@"DYNext"] || ![payload[@"license_id"] isKindOfClass:NSString.class]) { if (errorOut) *errorOut = @"许可证不属于 DYNext 或缺少编号。"; return NO; }
-    NSNumber *licenseVersion = payload[@"license_version"];
-    NSString *boundFingerprint = payload[@"device_key_fingerprint"];
-    NSError *identityError = nil;
-    NSString *localFingerprint = [[DYDeviceIdentity shared] publicKeyFingerprint:&identityError];
-    if (licenseVersion.integerValue != 2 || ![boundFingerprint isKindOfClass:NSString.class] ||
-        localFingerprint.length == 0 || ![boundFingerprint isEqualToString:localFingerprint]) {
-        if (errorOut) *errorOut = @"许可证未绑定当前设备，或本机设备身份不可用。请在此设备重新申请授权。";
-        return NO;
-    }
     id expiry = payload[@"expires_at"];
     if (expiry && expiry != NSNull.null) {
         if (![expiry respondsToSelector:@selector(doubleValue)] || [expiry doubleValue] <= NSDate.date.timeIntervalSince1970) { if (errorOut) *errorOut = @"许可证已过期或有效期字段无效。"; return NO; }
@@ -108,15 +98,6 @@ static NSString * const DYLicensePublicKey = @"MIIBCgKCAQEAyKRtRf1N6iuh+0uEbWmql
     if (verifyError) CFRelease(verifyError);
     if (!verified) { if (error) *error = @"描述文件签名验证失败，文件可能被篡改或并非由 DYNext 签发。"; return NO; }
     if (![licensePayload[@"product"] isEqual:@"DYNext"] || ![licensePayload[@"license_id"] isKindOfClass:NSString.class]) { if (error) *error = @"授权载荷不属于 DYNext 或缺少授权编号。"; return NO; }
-    NSNumber *licenseVersion = licensePayload[@"license_version"];
-    NSString *boundFingerprint = licensePayload[@"device_key_fingerprint"];
-    NSError *identityError = nil;
-    NSString *localFingerprint = [[DYDeviceIdentity shared] publicKeyFingerprint:&identityError];
-    if (licenseVersion.integerValue != 2 || ![boundFingerprint isKindOfClass:NSString.class] ||
-        localFingerprint.length == 0 || ![boundFingerprint isEqualToString:localFingerprint]) {
-        if (error) *error = @"描述文件未绑定当前设备，或本机设备身份不可用。请在此设备重新申请授权。";
-        return NO;
-    }
     id expiry = licensePayload[@"expires_at"];
     if (expiry && expiry != NSNull.null && (![expiry respondsToSelector:@selector(doubleValue)] || [expiry doubleValue] <= NSDate.date.timeIntervalSince1970)) { if (error) *error = @"描述文件授权已过期或有效期无效。"; return NO; }
     NSDictionary *envelope = @{ @"payload": [payloadData base64EncodedStringWithOptions:0], @"signature": [signatureData base64EncodedStringWithOptions:0] };
