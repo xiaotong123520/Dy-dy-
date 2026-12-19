@@ -1,4 +1,5 @@
 #import "DYConfiguration.h"
+#import "DYLicenseManager.h"
 static NSString * const DYPreferencesDomain = @"com.luotong.dynext";
 @implementation DYConfiguration
 + (NSUserDefaults *)preferences {
@@ -19,6 +20,7 @@ static NSString * const DYPreferencesDomain = @"com.luotong.dynext";
     }];
 }
 + (BOOL)boolForKey:(NSString *)key {
+    if (![[DYLicenseManager shared] isLicensed]) return NO;
     return [[self preferences] boolForKey:key];
 }
 + (NSString *)stringForKey:(NSString *)key {
