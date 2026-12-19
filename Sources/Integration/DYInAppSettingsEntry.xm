@@ -95,13 +95,12 @@ static IMP DYNextIMPFromValue(NSValue *value) {
     }
     sender.on = NO;
     DYNextDisclaimerController *controller = [DYNextDisclaimerController new];
-    __weak typeof(self) weakSelf = self;
     controller.completion = ^(BOOL accepted) {
         [controller dismissViewControllerAnimated:YES completion:^{
             if (!accepted) return;
             [defaults setBool:YES forKey:@"com.luotong.dynext.disclaimer.accepted"];
             [defaults setBool:YES forKey:@"com.luotong.dynext.enabled"];
-            [weakSelf.tableView reloadData];
+            sender.on = YES;
         }];
     };
     controller.modalPresentationStyle = UIModalPresentationOverFullScreen;
