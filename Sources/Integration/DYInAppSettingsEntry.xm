@@ -2,14 +2,16 @@
 #import <objc/runtime.h>
 #import "../Core/DYLicenseManager.h"
 
-static const void *kDYNextEntryButtonKey = &kDYNextEntryButtonKey;
-static const void *kDYNextEntryOwnerKey = &kDYNextEntryOwnerKey;
+static const void *kDYNextEntryKey = &kDYNextEntryKey;
+static const void *kDYNextOwnerKey = &kDYNextOwnerKey;
+static const void *kDYNextTargetKey = &kDYNextTargetKey;
+static NSMutableDictionary<NSString *, NSValue *> *gDYNextOriginalIMPs;
 
 @interface DYNextInAppSettingsController : UIViewController <UITableViewDataSource, UITableViewDelegate>
 @end
 
-@interface DYNextButtonTarget : NSObject
-- (void)open:(UIButton *)sender;
+@interface DYNextEntryTarget : NSObject
+- (void)open:(id)sender;
 @end
 
 @implementation DYNextInAppSettingsController
@@ -17,22 +19,20 @@ static const void *kDYNextEntryOwnerKey = &kDYNextEntryOwnerKey;
     [super viewDidLoad];
     self.title = @"DYNext";
     self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
-
     UITableView *table = [[UITableView alloc] initWithFrame:self.view.bounds style:UITableViewStyleInsetGrouped];
     table.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     table.dataSource = self;
     table.delegate = self;
     [self.view addSubview:table];
-
-    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 84)];
-    UILabel *heading = [[UILabel alloc] initWithFrame:CGRectMake(20, 14, header.bounds.size.width - 40, 30)];
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 82)];
+    UILabel *heading = [[UILabel alloc] initWithFrame:CGRectMake(20, 12, header.bounds.size.width - 40, 30)];
     heading.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     heading.text = @"DYNext";
     heading.font = [UIFont boldSystemFontOfSize:25];
     [header addSubview:heading];
-    UILabel *subtitle = [[UILabel alloc] initWithFrame:CGRectMake(20, 48, header.bounds.size.width - 40, 20)];
+    UILabel *subtitle = [[UILabel alloc] initWithFrame:CGRectMake(20, 46, header.bounds.size.width - 40, 20)];
     subtitle.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    subtitle.text = @"抖音体验增强 · 本地设置";
+    subtitle.text = @"抖音体验增强";
     subtitle.font = [UIFont systemFontOfSize:13];
     subtitle.textColor = UIColor.secondaryLabelColor;
     [header addSubview:subtitle];
@@ -41,7 +41,7 @@ static const void *kDYNextEntryOwnerKey = &kDYNextEntryOwnerKey;
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 2; }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 2 : 1; }
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return section == 0 ? @"功能" : @"设备授权";
+    return section == 0 ? @"功能" : @"授权";
 }
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     static NSString *identifier = @"DYNextSettingCell";
@@ -49,8 +49,7 @@ static const void *kDYNextEntryOwnerKey = &kDYNextEntryOwnerKey;
     if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:identifier];
     cell.accessoryView = nil;
     cell.accessoryType = UITableViewCellAccessoryNone;
-    cell.selectionStyle = UITableViewCellSelectionStyleNone;
-
+    cell.selectionStyle = UITableViewCellSelectionStyle.none;
     if (indexPath.section == 0 && indexPath.row == 0) {
         cell.textLabel.text = @"启用 DYNext";
         UISwitch *toggle = [UISwitch new];
@@ -62,8 +61,8 @@ static const void *kDYNextEntryOwnerKey = &kDYNextEntryOwnerKey;
         cell.textLabel.text = @"版本信息";
         cell.detailTextLabel.text = @"DYNext 0.4.x";
     } else {
-        cell.textLabel.text = @"授权状态";
-        cell.detailTextLabel.text = [[DYLicenseManager shared] statusText] ?: @"暂不可用";
+        cell.textLabel.text = @"设备授权状态";
+        cell.detailTextLabel.text = [[DYLicenseManager shared] statusText] ?: @"尚未授权";
         cell.detailTextLabel.numberOfLines = 0;
     }
     return cell;
@@ -74,9 +73,9 @@ static const void *kDYNextEntryOwnerKey = &kDYNextEntryOwnerKey;
 }
 @end
 
-@implementation DYNextButtonTarget
-- (void)open:(UIButton *)sender {
-    UIViewController *owner = objc_getAssociatedObject(sender, kDYNextEntryOwnerKey);
+@implementation DYNextEntryTarget
+- (void)open:(id)sender {
+    UIViewController *owner = objc_getAssociatedObject(sender, kDYNextOwnerKey);
     if (!owner || !owner.view.window) return;
     UIViewController *top = owner;
     while (top.presentedViewController) top = top.presentedViewController;
@@ -88,68 +87,125 @@ static const void *kDYNextEntryOwnerKey = &kDYNextEntryOwnerKey;
 }
 @end
 
-static void DYNextInstallEntry(UIViewController *controller) {
-    if (!controller.isViewLoaded || !controller.view.window) return;
-    UIButton *button = objc_getAssociatedObject(controller, kDYNextEntryButtonKey);
-    if (button && button.superview == controller.view) return;
-
-    button = [UIButton buttonWithType:UIButtonTypeSystem];
-    button.translatesAutoresizingMaskIntoConstraints = NO;
-    button.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
-    button.layer.cornerRadius = 12.0;
-    button.layer.borderWidth = 0.5;
-    button.layer.borderColor = UIColor.separatorColor.CGColor;
-    [button setTitle:@"DYNext 设置  ›" forState:UIControlStateNormal];
-    [button setTitleColor:UIColor.labelColor forState:UIControlStateNormal];
-    button.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
-
-    DYNextButtonTarget *target = [DYNextButtonTarget new];
-    objc_setAssociatedObject(button, "DYNextButtonTarget", target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(button, kDYNextEntryOwnerKey, controller, OBJC_ASSOCIATION_ASSIGN);
-    [button addTarget:target action:@selector(open:) forControlEvents:UIControlEventTouchUpInside];
-    [controller.view addSubview:button];
-    [NSLayoutConstraint activateConstraints:@[
-        [button.leadingAnchor constraintEqualToAnchor:controller.view.safeAreaLayoutGuide.leadingAnchor constant:20],
-        [button.trailingAnchor constraintEqualToAnchor:controller.view.safeAreaLayoutGuide.trailingAnchor constant:-20],
-        [button.bottomAnchor constraintEqualToAnchor:controller.view.safeAreaLayoutGuide.bottomAnchor constant:-12],
-        [button.heightAnchor constraintEqualToConstant:48]
-    ]];
-    objc_setAssociatedObject(controller, kDYNextEntryButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+static UITableView *DYNextFindTable(UIView *view) {
+    if ([view isKindOfClass:UITableView.class]) return (UITableView *)view;
+    for (UIView *child in view.subviews) {
+        UITableView *found = DYNextFindTable(child);
+        if (found) return found;
+    }
+    return nil;
 }
 
-static void (*DYNextOriginalViewDidAppear)(id, SEL, BOOL);
+static void DYNextInstallEntry(UIViewController *controller) {
+    if (!controller.isViewLoaded || !controller.view.window) return;
+    UIView *existing = objc_getAssociatedObject(controller, kDYNextEntryKey);
+    if (existing && existing.superview) return;
+
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    button.frame = CGRectMake(0, 0, 320, 56);
+    button.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+    button.layer.cornerRadius = 10;
+    button.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+    button.contentEdgeInsets = UIEdgeInsetsMake(0, 16, 0, 16);
+    [button setTitle:@"DYNext                                      ›" forState:UIControlStateNormal];
+    [button setTitleColor:UIColor.labelColor forState:UIControlStateNormal];
+    button.titleLabel.font = [UIFont systemFontOfSize:16 weight:UIFontWeightRegular];
+
+    DYNextEntryTarget *target = [DYNextEntryTarget new];
+    objc_setAssociatedObject(button, kDYNextTargetKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(button, kDYNextOwnerKey, controller, OBJC_ASSOCIATION_ASSIGN);
+    [button addTarget:target action:@selector(open:) forControlEvents:UIControlEventTouchUpInside];
+
+    UITableView *table = DYNextFindTable(controller.view);
+    if (table) {
+        CGFloat width = MAX(table.bounds.size.width - 32, 240);
+        UIView *footer = [[UIView alloc] initWithFrame:CGRectMake(0, 0, table.bounds.size.width, 72)];
+        button.frame = CGRectMake(16, 8, width, 56);
+        button.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+        [footer addSubview:button];
+        table.tableFooterView = footer;
+        objc_setAssociatedObject(controller, kDYNextEntryKey, footer, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    } else {
+        button.translatesAutoresizingMaskIntoConstraints = NO;
+        [controller.view addSubview:button];
+        [NSLayoutConstraint activateConstraints:@[
+            [button.leadingAnchor constraintEqualToAnchor:controller.view.safeAreaLayoutGuide.leadingAnchor constant:16],
+            [button.trailingAnchor constraintEqualToAnchor:controller.view.safeAreaLayoutGuide.trailingAnchor constant:-16],
+            [button.bottomAnchor constraintEqualToAnchor:controller.view.safeAreaLayoutGuide.bottomAnchor constant:-12],
+            [button.heightAnchor constraintEqualToConstant:56]
+        ]];
+        [controller.view bringSubviewToFront:button];
+        objc_setAssociatedObject(controller, kDYNextEntryKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+}
+
 static void DYNextViewDidAppear(id self, SEL selector, BOOL animated) {
-    if (DYNextOriginalViewDidAppear) DYNextOriginalViewDidAppear(self, selector, animated);
-    dispatch_async(dispatch_get_main_queue(), ^{
-        if ([NSStringFromClass([self class]) containsString:@"AWESettingBaseViewController"]) {
-            DYNextInstallEntry((UIViewController *)self);
+    Class cls = object_getClass(self);
+    NSValue *stored = gDYNextOriginalIMPs[NSStringFromClass(cls)];
+    IMP original = stored ? (IMP)stored.pointerValue : NULL;
+    if (original) ((void (*)(id, SEL, BOOL))original)(self, selector, animated);
+    NSString *name = NSStringFromClass(cls);
+    if ([name localizedCaseInsensitiveContainsString:@"setting"]) {
+        dispatch_async(dispatch_get_main_queue(), ^{ DYNextInstallEntry((UIViewController *)self); });
+    }
+}
+
+static BOOL DYNextIsViewControllerClass(Class cls) {
+    for (Class current = cls; current; current = class_getSuperclass(current)) {
+        if (current == UIViewController.class) return YES;
+    }
+    return NO;
+}
+
+static void DYNextHookSettingsControllers(void) {
+    int count = objc_getClassList(NULL, 0);
+    if (count <= 0) return;
+    Class *classes = (__unsafe_unretained Class *)calloc((size_t)count, sizeof(Class));
+    count = objc_getClassList(classes, count);
+    SEL selector = @selector(viewDidAppear:);
+    for (int i = 0; i < count; i++) {
+        Class cls = classes[i];
+        NSString *name = NSStringFromClass(cls);
+        if (!DYNextIsViewControllerClass(cls) || ![name localizedCaseInsensitiveContainsString:@"setting"]) continue;
+        Method method = class_getInstanceMethod(cls, selector);
+        if (!method) continue;
+        IMP current = method_getImplementation(method);
+        if (current == (IMP)DYNextViewDidAppear) continue;
+        unsigned int ownCount = 0;
+        Method *ownMethods = class_copyMethodList(cls, &ownCount);
+        BOOL owns = NO;
+        for (unsigned int j = 0; j < ownCount; j++) {
+            if (method_getName(ownMethods[j]) == selector) { owns = YES; break; }
         }
-    });
+        free(ownMethods);
+        if (!owns) {
+            class_addMethod(cls, selector, (IMP)DYNextViewDidAppear, method_getTypeEncoding(method));
+            Method added = class_getInstanceMethod(cls, selector);
+            IMP inherited = method_getImplementation(class_getSuperclass(cls), selector);
+            if (added) method_setImplementation(added, (IMP)DYNextViewDidAppear);
+            current = inherited;
+        } else {
+            method_setImplementation(method, (IMP)DYNextViewDidAppear);
+        }
+        if (current) gDYNextOriginalIMPs[name] = [NSValue valueWithPointer:current];
+    }
+    free(classes);
 }
 
 %ctor {
     @autoreleasepool {
         if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.ss.iphone.ugc.Aweme"]) return;
+        gDYNextOriginalIMPs = [NSMutableDictionary new];
         dispatch_async(dispatch_get_main_queue(), ^{
-            Class cls = NSClassFromString(@"AWESettingBaseViewController");
-            if (!cls) return;
-            SEL selector = @selector(viewDidAppear:);
-            Method method = class_getInstanceMethod(cls, selector);
-            if (!method) return;
-            IMP original = method_getImplementation(method);
-            const char *types = method_getTypeEncoding(method);
-            unsigned int count = 0;
-            Method *ownMethods = class_copyMethodList(cls, &count);
-            BOOL ownsSelector = NO;
-            for (unsigned int i = 0; i < count; i++) {
-                if (method_getName(ownMethods[i]) == selector) { ownsSelector = YES; break; }
-            }
-            free(ownMethods);
-            DYNextOriginalViewDidAppear = (void (*)(id, SEL, BOOL))original;
-            if (ownsSelector) {
-                method_setImplementation(method, (IMP)DYNextViewDidAppear);
-            } else {
-                class_addMethod(cls, selector, (IMP)DYNextViewDidAppear, types);
+            DYNextHookSettingsControllers();
+            Class base = NSClassFromString(@"AWESettingBaseViewController");
+            if (base && DYNextIsViewControllerClass(base)) {
+                Method method = class_getInstanceMethod(base, @selector(viewDidAppear:));
+                if (method && method_getImplementation(method) != (IMP)DYNextViewDidAppear) {
+                    IMP original = method_getImplementation(method);
+                    gDYNextOriginalIMPs[NSStringFromClass(base)] = [NSValue valueWithPointer:original];
+                    method_setImplementation(method, (IMP)DYNextViewDidAppear);
+                }
             }
         });
     }
