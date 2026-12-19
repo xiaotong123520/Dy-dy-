@@ -8,6 +8,7 @@ TWEAK_NAME := DYNext
 DYNext_FILES := Sources/DYNext.x \
     Sources/Core/DYConfiguration.m \
     Sources/Core/DYLicenseManager.m \
+    Sources/Core/DYDeviceIdentity.m \
     Sources/Core/DYModuleRegistry.m \
     Sources/Modules/DYNetworkAudit.m \
     Sources/Modules/DYThemeModule.xm \
