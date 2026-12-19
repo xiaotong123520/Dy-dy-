@@ -217,7 +217,7 @@ static void DYNextHookSettingsControllers(void) {
         // another override here could chain the replacement IMP into itself.
         if (!owns) continue;
         method_setImplementation(method, (IMP)DYNextViewDidAppear);
-        if (current) gDYNextOriginalIMPs[name] = DYNextValueForIMP(current);
+        if (current) gDYNextOriginalIMPs[NSStringFromClass(cls)] = DYNextValueForIMP(current);
     }
     free(classes);
 }
