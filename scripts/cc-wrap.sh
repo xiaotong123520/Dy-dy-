@@ -6,7 +6,7 @@ xcrun clang "$@" 2>"$err"
 code=$?
 cat "$err" >&2
 if [ $code -ne 0 ]; then
-  grep -E 'error:|Undefined symbols|undefined|duplicate symbol|ld: ' "$err" | head -20 | while IFS= read -r line; do
+  grep -E 'error:|Undefined symbols|undefined|duplicate symbol|ld: |^ +_[A-Za-z]|referenced from' "$err" | head -20 | while IFS= read -r line; do
     echo "::error::$line"
   done
 fi
