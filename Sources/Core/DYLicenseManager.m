@@ -64,11 +64,12 @@ static NSString * const DYLicensePublicKey = @"MIIBCgKCAQEAyKRtRf1N6iuh+0uEbWmql
 }
 
 - (BOOL)activateMobileConfigData:(NSData *)data error:(NSString **)error {
-    if (data.length == 0) { if (error) *error = @"描述文件为空。"; return NO; }
+    if (data.length == 0 || data.length > 1024 * 1024) { if (error) *error = @"描述文件为空或超过 1 MB。"; return NO; }
     NSError *parseError = nil;
     id root = [NSPropertyListSerialization propertyListWithData:data options:NSPropertyListImmutable format:nil error:&parseError];
     if (![root isKindOfClass:NSDictionary.class]) { if (error) *error = @"不是有效的 iOS 配置描述文件（plist）。"; return NO; }
     NSDictionary *profile = (NSDictionary *)root;
+    if (![profile[@"PayloadType"] isEqual:@"Configuration"]) { if (error) *error = @"文件不是 Configuration 类型的描述文件。"; return NO; }
     id content = profile[@"PayloadContent"];
     if (![content isKindOfClass:NSArray.class]) { if (error) *error = @"描述文件中没有 PayloadContent。"; return NO; }
     NSDictionary *licensePayload = nil;
