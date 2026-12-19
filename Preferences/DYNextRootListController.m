@@ -1,6 +1,7 @@
 #import <Preferences/PSListController.h>
 #import <UIKit/UIKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+#import "../Sources/Core/DYLicenseManager.h"
 
 @interface DYNextRootListController : PSListController <UIDocumentPickerDelegate>
 @end
@@ -112,6 +113,18 @@
     }
     [defaults synchronize];
     [self showMessage:@"导入完成" detail:[NSString stringWithFormat:@"已恢复 %lu 项本地设置。请重新打开抖音使部分设置生效。", (unsigned long)imported]];
+}
+
+
+- (void)activateLicense:(PSSpecifier *)specifier {
+    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"com.luotong.dynext"];
+    NSString *license = [defaults stringForKey:@"com.luotong.dynext.license.input"] ?: @"";
+    NSString *error = nil;
+    if ([[DYLicenseManager shared] activateLicense:license error:&error]) {
+        [self showMessage:@"本地授权已启用" detail:@"许可证验签成功。请重新打开抖音，使 DYNext 功能模块启动。"];
+    } else {
+        [self showMessage:@"授权验证失败" detail:error ?: @"许可证无效。"];
+    }
 }
 
 - (void)showMessage:(NSString *)title detail:(NSString *)detail {
