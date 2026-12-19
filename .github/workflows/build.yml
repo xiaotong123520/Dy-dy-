@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Theos
-        uses: Randomblock1/theos-action@v1.3.4
+        uses: Randomblock1/theos-action@184d67154adbc25eb9b11694b9a51fdb55dee51d
       - name: Build rootless package
         if: matrix.scheme == 'rootless'
         run: |
