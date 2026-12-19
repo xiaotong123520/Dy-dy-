@@ -211,10 +211,16 @@ static id DYNextSettingsSections(id owner, SEL selector) {
     valid &= DYNextWrite(item, @"cellTappedBlock", ^{
         id delegate = DYNextRead(weakOwner, @"controllerDelegate");
         UIViewController *source = [delegate isKindOfClass:UIViewController.class] ? delegate : nil;
+        if (!source.isViewLoaded || !source.view.window) source = nil;
         DYNextPresentSettings(source);
     });
     DYNextWrite(item, @"type", @0);
     DYNextWrite(item, @"colorStyle", @2);
+    UIImage *entryIcon = DYNextSettingsEntryIcon();
+    if (entryIcon) {
+        DYNextWrite(item, @"specificIconImage", entryIcon);
+        DYNextWrite(item, @"svgIconImageName", nil);
+    }
 
     id section = [sectionClass new];
     valid &= DYNextWrite(section, @"itemArray", @[item]);
@@ -224,10 +230,103 @@ static id DYNextSettingsSections(id owner, SEL selector) {
 
     NSMutableArray *result = [value mutableCopy];
     [result insertObject:section atIndex:0];
+    if (!gDYNextSettingsInsertLogged) {
+        NSLog(@"[DYNext][SettingsEntry] injected DYNext section; accountSection=%d controller=%@ searching=%d",
+              hasAccountSection, controller ? NSStringFromClass([controller class]) : @"(nil)", isSearching);
+        gDYNextSettingsInsertLogged = YES;
+    }
     return result;
 }
 
+static UIImage *DYNextSettingsEntryIcon(void) {
+    static UIImage *icon;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        UIGraphicsImageRenderer *renderer =
+            [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(24, 24)];
+        icon = [[renderer imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
+            [UIColor.blackColor setStroke];
+            UIBezierPath *outline =
+                [UIBezierPath bezierPathWithRoundedRect:CGRectMake(2, 2, 20, 20) cornerRadius:5];
+            outline.lineWidth = 1.6;
+            [outline stroke];
+            for (NSUInteger i = 0; i < 3; i++) {
+                CGFloat y = 7 + i * 5;
+                CGFloat x = i == 1 ? 15 : 9;
+                UIBezierPath *line = [UIBezierPath bezierPath];
+                line.lineWidth = 1.5;
+                line.lineCapStyle = kCGLineCapRound;
+                [line moveToPoint:CGPointMake(6, y)];
+                [line addLineToPoint:CGPointMake(x - 2, y)];
+                [line moveToPoint:CGPointMake(x + 2, y)];
+                [line addLineToPoint:CGPointMake(18, y)];
+                [line stroke];
+                UIBezierPath *knob =
+                    [UIBezierPath bezierPathWithOvalInRect:CGRectMake(x - 2, y - 2, 4, 4)];
+                knob.lineWidth = 1.5;
+                [knob stroke];
+            }
+        }] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    });
+    return icon;
+}
+
 static BOOL gDYNextSettingsHookInstalled = NO;
+static BOOL gDYNextSettingsCellHookInstalled = NO;
+static BOOL gDYNextSettingsHookLogged = NO;
+static BOOL gDYNextSettingsCellHookLogged = NO;
+static BOOL gDYNextSettingsInsertLogged = NO;
+static void (*gDYNextOriginalCellUpdate)(id, SEL);
+
+static void DYNextSettingsCellUpdate(id cell, SEL selector) {
+    if (gDYNextOriginalCellUpdate) gDYNextOriginalCellUpdate(cell, selector);
+    id item = DYNextRead(cell, @"itemModel");
+    if (![DYNextRead(item, @"identifier") isEqual:@"DYNext.Settings"]) return;
+
+    UIImageView *imageView = DYNextRead(cell, @"iconImageView");
+    if (![imageView isKindOfClass:UIImageView.class]) return;
+    imageView.image = DYNextSettingsEntryIcon();
+    imageView.hidden = NO;
+    imageView.alpha = 1.0;
+    imageView.contentMode = UIViewContentModeScaleAspectFit;
+
+    UILabel *title = DYNextRead(cell, @"titleLabel");
+    UIColor *textColor = [title isKindOfClass:UILabel.class] ? title.textColor : UIColor.labelColor;
+    UIColor *resolved = [textColor resolvedColorWithTraitCollection:[cell traitCollection]];
+    CGFloat red = 0, green = 0, blue = 0, alpha = 1;
+    [resolved getRed:&red green:&green blue:&blue alpha:&alpha];
+    imageView.tintColor = red * 0.2126 + green * 0.7152 + blue * 0.0722 > 0.5
+        ? UIColor.whiteColor : UIColor.blackColor;
+}
+
+static BOOL DYNextInstallSettingsCellHook(void) {
+    if (gDYNextSettingsCellHookInstalled) return YES;
+    Class cellClass = NSClassFromString(@"AWESettingsTableViewCell");
+    if (!cellClass) return NO;
+
+    SEL selector = NSSelectorFromString(@"updateSubviews");
+    Method method = class_getInstanceMethod(cellClass, selector);
+    if (!method) return NO;
+
+    NSMethodSignature *signature =
+        [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(method)];
+    if (signature.numberOfArguments != 2 || signature.methodReturnType[0] != 'v') return NO;
+
+    IMP current = method_getImplementation(method);
+    if (current == (IMP)DYNextSettingsCellUpdate) {
+        gDYNextSettingsCellHookInstalled = YES;
+        return YES;
+    }
+    gDYNextOriginalCellUpdate = (void (*)(id, SEL))current;
+    method_setImplementation(method, (IMP)DYNextSettingsCellUpdate);
+    gDYNextSettingsCellHookInstalled = YES;
+    if (!gDYNextSettingsCellHookLogged) {
+        NSLog(@"[DYNext][SettingsEntry] cell hook installed: %@ -updateSubviews",
+              NSStringFromClass(cellClass));
+        gDYNextSettingsCellHookLogged = YES;
+    }
+    return YES;
+}
 
 static BOOL DYNextInstallSettingsHook(void) {
     if (gDYNextSettingsHookInstalled) return YES;
@@ -252,12 +351,19 @@ static BOOL DYNextInstallSettingsHook(void) {
     gDYNextOriginalSections = current;
     method_setImplementation(method, (IMP)DYNextSettingsSections);
     gDYNextSettingsHookInstalled = YES;
+    if (!gDYNextSettingsHookLogged) {
+        NSLog(@"[DYNext][SettingsEntry] model hook installed: %@ -sectionDataArray (%s)",
+              NSStringFromClass(cls), method_getTypeEncoding(method));
+        gDYNextSettingsHookLogged = YES;
+    }
     return YES;
 }
 
-// The app can load its settings model lazily, after the tweak constructor runs.
+// Keep the model and cell hooks independent: some app builds load the cell class later.
 static void DYNextScheduleSettingsHookRetry(void) {
-    if (DYNextInstallSettingsHook()) return;
+    BOOL modelReady = DYNextInstallSettingsHook();
+    BOOL cellReady = DYNextInstallSettingsCellHook();
+    if (modelReady && cellReady) return;
 
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
