@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
+#import <string.h>
 #import "../Core/DYLicenseManager.h"
 #import "../UI/DYNextDisclaimerController.h"
 
