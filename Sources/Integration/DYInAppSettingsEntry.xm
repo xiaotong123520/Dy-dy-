@@ -95,8 +95,9 @@ static IMP DYNextIMPFromValue(NSValue *value) {
     }
     sender.on = NO;
     DYNextDisclaimerController *controller = [DYNextDisclaimerController new];
+    __weak DYNextDisclaimerController *weakController = controller;
     controller.completion = ^(BOOL accepted) {
-        [controller dismissViewControllerAnimated:YES completion:^{
+        [weakController dismissViewControllerAnimated:YES completion:^{
             if (!accepted) return;
             [defaults setBool:YES forKey:@"com.luotong.dynext.disclaimer.accepted"];
             [defaults setBool:YES forKey:@"com.luotong.dynext.enabled"];
@@ -111,9 +112,10 @@ static IMP DYNextIMPFromValue(NSValue *value) {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     if (indexPath.section != 0 || indexPath.row != 2) return;
     DYNextDisclaimerController *controller = [DYNextDisclaimerController new];
+    __weak DYNextDisclaimerController *weakController = controller;
     __weak typeof(self) weakSelf = self;
     controller.completion = ^(BOOL accepted) {
-        [controller dismissViewControllerAnimated:YES completion:^{
+        [weakController dismissViewControllerAnimated:YES completion:^{
             if (!accepted) return;
             NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"com.luotong.dynext"];
             [defaults setBool:YES forKey:@"com.luotong.dynext.disclaimer.accepted"];
