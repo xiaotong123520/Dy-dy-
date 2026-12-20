@@ -6,6 +6,11 @@
 #import <objc/message.h>
 
 extern UIViewController *DY778SettingsPageController(NSString *page) __attribute__((weak_import));
+extern void DY778Set(NSString *key, id value) __attribute__((weak_import));
+extern BOOL DY778Bool(NSString *key) __attribute__((weak_import));
+extern double DY778Number(NSString *key) __attribute__((weak_import));
+extern NSString *DY778String(NSString *key) __attribute__((weak_import));
+extern NSUserDefaults *DY778Preferences(void) __attribute__((weak_import));
 
 static void DYExtraAlert(UIViewController *from, NSString *title, NSString *message) {
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
@@ -229,6 +234,234 @@ static NSString *DYExtraDiagnosticsText(void) {
                 });
             }];
         }] resume];
+}
+@end
+
+
+// ---------- DYNext own page renderer ----------
+// Renders every feature row (switch/choice/slider/number/color/action/nav)
+// in DYNext's own grouped UI. Row definitions come from the bundled feature
+// modules; the upstream settings view controller is never shown. It is kept
+// as a hidden child only so specialized action editors keep working.
+@interface DYNextPageController : UITableViewController <UIColorPickerViewControllerDelegate>
+@property (nonatomic, copy) NSString *page;
+@property (nonatomic, strong) UIViewController *model;
+@property (nonatomic, strong) NSArray<NSDictionary *> *sections;
+@property (nonatomic, copy) NSString *colorKey;
+- (instancetype)initWithPage:(NSString *)page title:(NSString *)title;
+@end
+
+@implementation DYNextPageController
+- (instancetype)initWithPage:(NSString *)page title:(NSString *)title {
+    if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
+        _page = [page copy];
+        self.title = title;
+    }
+    return self;
+}
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    if (DY778SettingsPageController) {
+        self.model = DY778SettingsPageController(self.page);
+        if (self.model) {
+            [self addChildViewController:self.model];
+            self.model.view.hidden = YES;
+            self.model.view.frame = CGRectZero;
+            [self.view insertSubview:self.model.view atIndex:0];
+            [self.model didMoveToParentViewController:self];
+            [self.model loadViewIfNeeded];
+        }
+    }
+    [self reloadSections];
+}
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    if (self.model && [self.model respondsToSelector:@selector(refresh)])
+        [self.model performSelector:@selector(refresh)];
+    [self reloadSections];
+    [self.tableView reloadData];
+}
+- (void)reloadSections {
+    NSArray *sections = nil;
+    @try { sections = [self.model valueForKey:@"sections"]; } @catch (__unused NSException *e) {}
+    self.sections = [sections isKindOfClass:NSArray.class] ? sections : @[];
+    if (!self.title.length && self.model.title.length) self.title = self.model.title;
+}
+- (NSDictionary *)rowAt:(NSIndexPath *)path {
+    return self.sections[path.section][@"rows"][path.row];
+}
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return self.sections.count; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return [self.sections[section][@"rows"] count];
+}
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    NSString *title = self.sections[section][@"title"];
+    return title.length ? title : nil;
+}
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    NSString *footer = self.sections[section][@"footer"];
+    return footer.length ? footer : nil;
+}
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)path {
+    NSDictionary *row = [self rowAt:path];
+    NSString *kind = row[@"kind"], *key = row[@"key"];
+    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"dynpage"]
+        ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:@"dynpage"];
+    cell.textLabel.text = row[@"title"];
+    cell.textLabel.numberOfLines = 0;
+    cell.detailTextLabel.text = row[@"subtitle"];
+    cell.detailTextLabel.numberOfLines = 0;
+    cell.accessoryView = nil;
+    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    cell.selectionStyle = UITableViewCellSelectionStyleDefault;
+    cell.textLabel.textColor = UIColor.labelColor;
+    if ([kind isEqualToString:@"switch"]) {
+        UISwitch *toggle = [UISwitch new];
+        id stored = DY778Preferences ? [DY778Preferences() objectForKey:key] : nil;
+        BOOL defaultsOn = [key hasPrefix:@"toast."] || [key hasPrefix:@"quickSettings."]
+            || [key hasPrefix:@"liveAnalysis.display."];
+        toggle.on = defaultsOn ? (![stored isKindOfClass:NSNumber.class] || [stored boolValue])
+                               : (DY778Bool ? DY778Bool(key) : NO);
+        toggle.tag = path.section * 10000 + path.row;
+        [toggle addTarget:self action:@selector(toggleChanged:) forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = toggle;
+        cell.accessoryType = UITableViewCellAccessoryNone;
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    } else if ([kind isEqualToString:@"choice"]) {
+        id value = DY778Preferences ? [DY778Preferences() objectForKey:key] : nil;
+        NSUInteger index = [row[@"values"] indexOfObject:value];
+        cell.detailTextLabel.text = index != NSNotFound ? row[@"labels"][index]
+            : [NSString stringWithFormat:@"自定义 · %@", value ?: @""];
+    } else if ([kind isEqualToString:@"slider"]) {
+        UISlider *slider = [[UISlider alloc] initWithFrame:CGRectMake(0, 0, 140, 32)];
+        slider.minimumValue = [row[@"min"] floatValue];
+        slider.maximumValue = [row[@"max"] floatValue];
+        slider.value = DY778Number ? DY778Number(key) : 0;
+        slider.tag = path.section * 10000 + path.row;
+        [slider addTarget:self action:@selector(sliderChanged:) forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = slider;
+        cell.accessoryType = UITableViewCellAccessoryNone;
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+        cell.detailTextLabel.text = [NSString stringWithFormat:@"%.2f%@", slider.value, row[@"unit"] ?: @""];
+    } else if ([kind isEqualToString:@"number"]) {
+        double value = DY778Number ? DY778Number(key) : 0;
+        cell.detailTextLabel.text = [NSString stringWithFormat:@"%g · 点击修改", value];
+    } else if ([kind isEqualToString:@"color"]) {
+        cell.detailTextLabel.text = DY778String ? [DY778String(key) uppercaseString] : @"";
+    } else if ([kind isEqualToString:@"info"] || [kind isEqualToString:@"warning"]) {
+        cell.accessoryType = UITableViewCellAccessoryNone;
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+        if ([kind isEqualToString:@"warning"]) cell.textLabel.textColor = UIColor.systemRedColor;
+    } else if ([kind isEqualToString:@"danger"]) {
+        cell.textLabel.textColor = UIColor.systemRedColor;
+    }
+    return cell;
+}
+- (NSDictionary *)rowForTag:(NSInteger)tag {
+    NSIndexPath *path = [NSIndexPath indexPathForRow:tag % 10000 inSection:tag / 10000];
+    return [self rowAt:path];
+}
+- (void)toggleChanged:(UISwitch *)toggle {
+    NSDictionary *row = [self rowForTag:toggle.tag];
+    NSString *key = row[@"key"];
+    NSString *peer = [key isEqualToString:@"autoPlay.enabled"] ? @"playback.stopAtEnd"
+        : [key isEqualToString:@"playback.stopAtEnd"] ? @"autoPlay.enabled" : nil;
+    if (toggle.on && peer && DY778Bool && DY778Bool(peer)) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"播放设置冲突"
+            message:@"自动播放与播完自动暂停无法同时生效，开启此项将关闭另一项。"
+            preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel
+            handler:^(UIAlertAction *a) { toggle.on = NO; }]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"开启" style:UIAlertActionStyleDefault
+            handler:^(UIAlertAction *a) { if (DY778Set) DY778Set(key, @YES); }]];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
+    }
+    if (DY778Set) DY778Set(key, @(toggle.isOn));
+}
+- (void)sliderChanged:(UISlider *)slider {
+    NSDictionary *row = [self rowForTag:slider.tag];
+    if (DY778Set) DY778Set(row[@"key"], @(slider.value));
+    NSIndexPath *path = [NSIndexPath indexPathForRow:slider.tag % 10000 inSection:slider.tag / 10000];
+    UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:path];
+    cell.detailTextLabel.text = [NSString stringWithFormat:@"%.2f%@", slider.value, row[@"unit"] ?: @""];
+}
+- (void)forwardToModel:(NSIndexPath *)path {
+    if (!self.model) return;
+    UITableView *modelTable = nil;
+    @try { modelTable = [self.model valueForKey:@"tableView"]; } @catch (__unused NSException *e) {}
+    if ([self.model respondsToSelector:@selector(tableView:didSelectRowAtIndexPath:)])
+        [(id<UITableViewDelegate>)self.model tableView:modelTable ?: self.tableView
+            didSelectRowAtIndexPath:path];
+}
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)path {
+    [tableView deselectRowAtIndexPath:path animated:YES];
+    NSDictionary *row = [self rowAt:path];
+    NSString *kind = row[@"kind"], *key = row[@"key"];
+    static NSSet *specialNav;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        specialNav = [NSSet setWithObjects:@"radar", @"spark", @"listClear", @"displayStats",
+            @"fansCheckin", @"quickSettings.preferences", @"toast.preferences", nil];
+    });
+    if ([kind isEqualToString:@"nav"] && ![specialNav containsObject:key]) {
+        DYNextPageController *next = [[DYNextPageController alloc] initWithPage:key title:row[@"title"]];
+        [self.navigationController pushViewController:next animated:YES];
+        return;
+    }
+    if ([kind isEqualToString:@"choice"]) {
+        UIAlertController *sheet = [UIAlertController alertControllerWithTitle:row[@"title"]
+            message:nil preferredStyle:UIAlertControllerStyleActionSheet];
+        NSArray *values = row[@"values"], *labels = row[@"labels"];
+        for (NSUInteger i = 0; i < values.count; i++) {
+            [sheet addAction:[UIAlertAction actionWithTitle:labels[i]
+                style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+                    if (DY778Set) DY778Set(key, values[i]);
+                    [self reloadSections]; [tableView reloadData];
+                }]];
+        }
+        [sheet addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+        sheet.popoverPresentationController.sourceView = [tableView cellForRowAtIndexPath:path];
+        [self presentViewController:sheet animated:YES completion:nil];
+        return;
+    }
+    if ([kind isEqualToString:@"number"]) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:row[@"title"]
+            message:row[@"subtitle"] preferredStyle:UIAlertControllerStyleAlert];
+        [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+            field.keyboardType = UIKeyboardTypeDecimalPad;
+            field.text = [NSString stringWithFormat:@"%g", DY778Number ? DY778Number(key) : 0];
+        }];
+        [alert addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"保存" style:UIAlertActionStyleDefault
+            handler:^(UIAlertAction *a) {
+                if (DY778Set) DY778Set(key, @([alert.textFields.firstObject.text doubleValue]));
+                [tableView reloadRowsAtIndexPaths:@[path] withRowAnimation:UITableViewRowAnimationNone];
+            }]];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
+    }
+    if ([kind isEqualToString:@"color"]) {
+        self.colorKey = key;
+        UIColorPickerViewController *picker = [UIColorPickerViewController new];
+        picker.supportsAlpha = NO;
+        picker.delegate = self;
+        picker.title = row[@"title"];
+        [self presentViewController:picker animated:YES completion:nil];
+        return;
+    }
+    if ([kind isEqualToString:@"switch"] || [kind isEqualToString:@"slider"]
+        || [kind isEqualToString:@"info"] || [kind isEqualToString:@"warning"]) return;
+    [self forwardToModel:path];
+}
+- (void)colorPickerViewControllerDidSelectColor:(UIColorPickerViewController *)picker {
+    CGFloat r = 0, g = 0, b = 0, a = 1;
+    [picker.selectedColor getRed:&r green:&g blue:&b alpha:&a];
+    NSString *hex = [NSString stringWithFormat:@"#%02X%02X%02X",
+        (int)round(r * 255), (int)round(g * 255), (int)round(b * 255)];
+    if (DY778Set && self.colorKey) DY778Set(self.colorKey, hex);
+    [self.tableView reloadData];
 }
 @end
 
@@ -478,8 +711,9 @@ static NSDictionary *DYNextCatalogRow(NSString *title, NSString *detail, NSUInte
     NSDictionary *row = self.sections[indexPath.section][@"rows"][indexPath.row];
     NSString *action = row[@"action"];
     UIViewController *next = nil;
-    if ([action hasPrefix:@"page:"] && DY778SettingsPageController) {
-        next = DY778SettingsPageController([action substringFromIndex:5]);
+    if ([action hasPrefix:@"page:"]) {
+        next = [[DYNextPageController alloc] initWithPage:[action substringFromIndex:5]
+            title:row[@"title"]];
     } else if ([action hasPrefix:@"catalog:"]) {
         NSUInteger index = [[action substringFromIndex:8] integerValue];
         next = [[DYNextCatalogController alloc] initWithSectionIndex:index title:row[@"title"]];

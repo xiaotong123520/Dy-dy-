@@ -2690,7 +2690,12 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
     self.formatAlert.actions.lastObject.enabled = valid;
 }
 @end
-UIViewController *DY778SettingsController(void) { return [[DY778SettingsViewController alloc] initWithPage:@"home"]; }
+UIViewController *DY778SettingsController(void) {
+    // DYNext: single entry with DYNext's own grouped settings home.
+    Class tools = NSClassFromString(@"DYExtraTools");
+    UIViewController *home = tools ? [tools performSelector:@selector(homeViewController)] : nil;
+    return home ?: [[DY778SettingsViewController alloc] initWithPage:@"home"];
+}
 @interface DY778CommentToolbarEditor : DY778SettingsViewController
 @end
 @implementation DY778CommentToolbarEditor
