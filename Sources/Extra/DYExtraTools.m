@@ -245,6 +245,7 @@ static NSString *DYExtraDiagnosticsText(void) {
         @{@"title": @"增强工具", @"rows": @[
             @{@"title": @"功能设置（DY778）", @"detail": @"播放/评论/直播/消息等全部开关", @"action": @"dy778"},
             @{@"title": @"界面设置（DYYY）", @"detail": @"双指长按也可打开", @"action": @"dyyy"},
+            @{@"title": @"皮肤装扮", @"detail": @"壁纸/玻璃/粒子/Dock/分享码", @"action": @"skin"},
         ]},
         @{@"title": @"媒体工具", @"rows": @[
             @{@"title": @"自定义解析保存", @"detail": @"填自己的解析接口，无水印保存", @"action": @"parse"},
@@ -255,6 +256,7 @@ static NSString *DYExtraDiagnosticsText(void) {
                 ? (DYFollowAuth.isAuthorized ? @"已授权" : @"未授权，点击关注解锁")
                 : @"未配置作者 UID，全部可用", @"action": @"auth"},
             @{@"title": @"诊断导出", @"detail": @"导出运行状态文本，便于排障", @"action": @"diag"},
+            @{@"title": @"插件与服务", @"detail": @"备份/反馈/建议/更新日志", @"action": @"services"},
         ]},
     ];
 }
@@ -289,6 +291,12 @@ static NSString *DYExtraDiagnosticsText(void) {
         [self.navigationController pushViewController:[DYExtraMusicController new] animated:YES];
     } else if ([action isEqualToString:@"auth"]) {
         [self.navigationController pushViewController:[DYFollowAuth authViewController] animated:YES];
+    } else if ([action isEqualToString:@"skin"]) {
+        Class cls = NSClassFromString(@"DYNskinSettingsController");
+        if (cls) [self.navigationController pushViewController:[cls new] animated:YES];
+    } else if ([action isEqualToString:@"services"]) {
+        Class cls = NSClassFromString(@"DYNextPluginServicesController");
+        if (cls) [self.navigationController pushViewController:[cls new] animated:YES];
     } else if ([action isEqualToString:@"diag"]) {
         NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"dynext-diagnostics.txt"];
         [DYExtraDiagnosticsText() writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
@@ -301,6 +309,6 @@ static NSString *DYExtraDiagnosticsText(void) {
 
 @implementation DYExtraTools
 + (UIViewController *)homeViewController {
-    return [DYNextSettingsHomeViewController new];
+    return [DYExtraHomeController new];
 }
 @end

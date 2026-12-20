@@ -7,6 +7,7 @@
 #import "Rewrite/DYCommentExtra.h"
 #import "Rewrite/DYNZoneDoubleTap.h"
 #import "Rewrite/DYNRecallArchive.h"
+#import "Rewrite/DYNskin.h"
 
 static void DYStartRewriteModules(void) {
     static dispatch_once_t once;
@@ -16,6 +17,7 @@ static void DYStartRewriteModules(void) {
         [DYCommentExtra install];
         (void)[DYNZoneDoubleTap shared];
         (void)[DYNRecallArchive shared];
+        [DYNskin install];
     });
 }
 
