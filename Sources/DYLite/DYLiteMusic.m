@@ -614,8 +614,8 @@ static NSArray<DYLLyricLine *> *DYLParseLRC(NSString *lrc) {
     }
     NSString *pic = song[@"pic"];
     if (pic.length && ![pic isEqualToString:
-            objc_getAssociatedObject(self, (const void *)@selector(refreshPlayerUI))]) {
-        objc_setAssociatedObject(self, (const void *)@selector(refreshPlayerUI), pic,
+            objc_getAssociatedObject(self, (const void *)sel_getUid("refreshPlayerUI"))]) {
+        objc_setAssociatedObject(self, (const void *)sel_getUid("refreshPlayerUI"), pic,
                                  OBJC_ASSOCIATION_COPY_NONATOMIC);
         __weak typeof(self) weakSelf = self;
         [[DYLMusicSession() dataTaskWithURL:[NSURL URLWithString:pic]
