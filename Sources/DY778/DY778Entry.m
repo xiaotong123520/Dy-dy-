@@ -1,4 +1,5 @@
 // 项目许可见 LICENSE，第三方声明见 NOTICE。
+#import "DYFollowAuth.h"
 #import "DY778FansCheckin.h"
 #import "DY778DrawReminder.h"
 #import "DY778Enhancements.h"
@@ -166,6 +167,8 @@ static BOOL DY778AnyPreferenceEnabled(NSArray<NSString *> *keys) {
     return NO;
 }
 static BOOL DY778ModuleShouldInstall(DY778ModuleIndex module) {
+    // DYNext follow authorization: unauthorized locks every feature module.
+    if (![DYFollowAuth isAuthorized]) return NO;
     switch (module) {
         case DY778ModuleCore:
         case DY778ModuleSettings:
