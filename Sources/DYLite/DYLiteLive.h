@@ -19,6 +19,10 @@ NS_ASSUME_NONNULL_BEGIN
 ///
 /// 目标类不存在 / hook 失败时静默跳过，不影响宿主。
 /// 幂等：重复调用只安装一次。
+#ifdef __cplusplus
+extern "C" void DYLiteLiveInstall(void);
+#else
 void DYLiteLiveInstall(void);
+#endif
 
 NS_ASSUME_NONNULL_END

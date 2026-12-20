@@ -28,20 +28,44 @@ NSUserDefaults *DYLDefaults(void);
 #pragma mark - Typed configuration accessors
 
 /// Returns the stored BOOL for key, or defaultValue when nothing is stored.
+#ifdef __cplusplus
+extern "C" BOOL DYLBool(NSString *key, BOOL defaultValue);
+#else
 BOOL DYLBool(NSString *key, BOOL defaultValue);
+#endif
+#ifdef __cplusplus
+extern "C" void DYLSetBool(NSString *key, BOOL value);
+#else
 void DYLSetBool(NSString *key, BOOL value);
+#endif
 
 /// Returns the stored double for key, or defaultValue when nothing is stored.
+#ifdef __cplusplus
+extern "C" double DYLDouble(NSString *key, double defaultValue);
+#else
 double DYLDouble(NSString *key, double defaultValue);
+#endif
+#ifdef __cplusplus
+extern "C" void DYLSetDouble(NSString *key, double value);
+#else
 void DYLSetDouble(NSString *key, double value);
+#endif
 
 /// Returns the stored string for key, or nil when nothing is stored.
 NSString * _Nullable DYLString(NSString *key);
 /// Passing nil removes the stored value.
+#ifdef __cplusplus
+extern "C" void DYLSetString(NSString *key, NSString * _Nullable value);
+#else
 void DYLSetString(NSString *key, NSString * _Nullable value);
+#endif
 
 /// Broadcasts DYLiteSettingsChangedNotification for key (key may be nil).
+#ifdef __cplusplus
+extern "C" void DYLPostSettingsChanged(NSString * _Nullable key);
+#else
 void DYLPostSettingsChanged(NSString * _Nullable key);
+#endif
 
 #pragma mark - Runtime hook helper
 
@@ -60,7 +84,11 @@ void DYLPostSettingsChanged(NSString * _Nullable key);
 ///
 /// Returns NO without changing anything when cls/sel/replacement is missing
 /// or the class does not implement the selector.
+#ifdef __cplusplus
+extern "C" BOOL DYLHook(Class cls, SEL sel, IMP replacement, IMP * _Nullable originalOut);
+#else
 BOOL DYLHook(Class cls, SEL sel, IMP replacement, IMP * _Nullable originalOut);
+#endif
 
 #pragma mark - Feature installation gate
 
@@ -72,16 +100,32 @@ typedef void (^DYLFeatureInstaller)(void);
 /// Registers (or replaces, before installation) a named feature installer.
 /// If features are already installed and the user is authorized, the
 /// installer runs immediately.
+#ifdef __cplusplus
+extern "C" void DYLRegisterFeatureInstaller(NSString *name, DYLFeatureInstaller installer);
+#else
 void DYLRegisterFeatureInstaller(NSString *name, DYLFeatureInstaller installer);
+#endif
 
 /// Runs every registered installer once if authorized; otherwise does
 /// nothing and may be called again after a later successful auth check.
+#ifdef __cplusplus
+extern "C" void DYLInstallFeatures(void);
+#else
 void DYLInstallFeatures(void);
+#endif
 
 /// YES after DYLInstallFeatures has actually run the installers.
+#ifdef __cplusplus
+extern "C" BOOL DYLFeaturesInstalled(void);
+#else
 BOOL DYLFeaturesInstalled(void);
+#endif
 
 id _Nullable DYLGet(id _Nullable obj, NSString *key);
 UIViewController * _Nullable DYLTopVC(void);
+#ifdef __cplusplus
+extern "C" void DYLToast(NSString *message);
+#else
 void DYLToast(NSString *message);
+#endif
 NS_ASSUME_NONNULL_END
