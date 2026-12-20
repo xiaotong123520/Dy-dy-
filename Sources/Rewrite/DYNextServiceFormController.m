@@ -282,7 +282,7 @@ static const unsigned long long DYServiceMaxAttachmentBytes = 50ULL * 1024 * 102
 - (void)pickMedia {
     UIImagePickerController *picker = [UIImagePickerController new];
     picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
-    picker.mediaTypes = @[(NSString *)kUTTypeImage, (NSString *)kUTTypeMovie];
+    picker.mediaTypes = @[@"public.image", @"public.movie"];
     picker.delegate = self;
     [self presentViewController:picker animated:YES completion:nil];
 }
