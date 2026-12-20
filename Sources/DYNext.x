@@ -2,6 +2,22 @@
 #import "Core/DYConfiguration.h"
 #import "Core/DYModuleRegistry.h"
 #import "Core/DYFollowAuth.h"
+#import "Rewrite/DYSkinPreset.h"
+#import "Rewrite/DYPlaybackExtra.h"
+#import "Rewrite/DYCommentExtra.h"
+#import "Rewrite/DYNZoneDoubleTap.h"
+#import "Rewrite/DYNRecallArchive.h"
+
+static void DYStartRewriteModules(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        [DYSkinPreset install];
+        [DYPlaybackExtra install];
+        [DYCommentExtra install];
+        (void)[DYNZoneDoubleTap shared];
+        (void)[DYNRecallArchive shared];
+    });
+}
 
 %ctor {
     @autoreleasepool {
@@ -10,9 +26,9 @@
         [DYConfiguration registerDefaults];
         dispatch_async(dispatch_get_main_queue(), ^{
             [DYFollowAuth verifyWithCompletion:^(BOOL authorized) {
-                if (authorized) [[DYModuleRegistry shared] startEnabledModules];
+                if (authorized) { [[DYModuleRegistry shared] startEnabledModules]; DYStartRewriteModules(); }
             }];
-            if ([DYFollowAuth isAuthorized]) [[DYModuleRegistry shared] startEnabledModules];
+            if ([DYFollowAuth isAuthorized]) { [[DYModuleRegistry shared] startEnabledModules]; DYStartRewriteModules(); }
         });
     }
 }

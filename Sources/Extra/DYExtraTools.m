@@ -1,5 +1,6 @@
 #import "DYExtraTools.h"
 #import "DYFollowAuth.h"
+#import "DYNextSettingsHome.h"
 #import <AVFoundation/AVFoundation.h>
 #import <Photos/Photos.h>
 #import <objc/message.h>
@@ -300,6 +301,6 @@ static NSString *DYExtraDiagnosticsText(void) {
 
 @implementation DYExtraTools
 + (UIViewController *)homeViewController {
-    return [DYExtraHomeController new];
+    return [DYNextSettingsHomeViewController new];
 }
 @end

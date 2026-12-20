@@ -8,7 +8,7 @@
 // 不要填其他插件作者的 UID。
 // ============================================================
 static NSArray<NSString *> *DYNextAuthorUIDConstants(void) {
-    return @[];
+    return @[@"2648055469836979"]; // Tong, from share link from_user_id (verify on device)
 }
 
 static NSString *const DYFollowAuthDoneKey = @"DYNextFollowAuthDone_v1";
