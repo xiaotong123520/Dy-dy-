@@ -623,29 +623,72 @@ static NSDictionary *DYNextCatalogRow(NSString *title, NSString *detail, NSUInte
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"DYNext";
-    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    // Liquid-glass home (self-written, DYins-style structure): gradient
+    // backdrop, translucent glass hero card with streaming-light edge,
+    // four grouped sections of glass rows.
+    UIView *backdrop = [[UIView alloc] initWithFrame:self.view.bounds];
+    backdrop.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    CAGradientLayer *bg = [CAGradientLayer layer];
+    bg.frame = backdrop.bounds;
+    bg.colors = @[(id)[UIColor colorWithRed:0.85 green:0.90 blue:1.0 alpha:1].CGColor,
+                  (id)[UIColor colorWithRed:0.96 green:0.90 blue:1.0 alpha:1].CGColor,
+                  (id)[UIColor colorWithRed:1.0 green:0.93 blue:0.90 alpha:1].CGColor];
+    bg.startPoint = CGPointMake(0, 0); bg.endPoint = CGPointMake(1, 1);
+    [backdrop.layer addSublayer:bg];
+    self.tableView.backgroundView = backdrop;
+    self.tableView.backgroundColor = UIColor.clearColor;
+    self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
     self.navigationItem.rightBarButtonItem =
         [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone
             target:self action:@selector(dynextClose)];
-    // DYNext own hero header (self-written UI, not an upstream settings page).
-    UIView *hero = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 104)];
-    UILabel *name = [[UILabel alloc] initWithFrame:CGRectMake(20, 14, hero.bounds.size.width - 40, 34)];
+    CGFloat width = self.view.bounds.size.width;
+    UIView *hero = [[UIView alloc] initWithFrame:CGRectMake(0, 0, width, 132)];
+    UIVisualEffectView *card = [[UIVisualEffectView alloc]
+        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
+    card.frame = CGRectMake(16, 12, width - 32, 108);
+    card.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    card.layer.cornerRadius = 24;
+    card.layer.masksToBounds = YES;
+    card.layer.borderWidth = 1;
+    card.layer.borderColor = [UIColor.whiteColor colorWithAlphaComponent:0.65].CGColor;
+    // Streaming-light edge: animated gradient ring around the hero card.
+    CAGradientLayer *ring = [CAGradientLayer layer];
+    ring.frame = card.bounds;
+    ring.colors = @[(id)UIColor.systemBlueColor.CGColor, (id)UIColor.systemPurpleColor.CGColor,
+                    (id)UIColor.systemPinkColor.CGColor, (id)UIColor.systemBlueColor.CGColor];
+    ring.startPoint = CGPointMake(0, 0); ring.endPoint = CGPointMake(1, 1);
+    CAShapeLayer *ringMask = [CAShapeLayer layer];
+    ringMask.path = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(card.bounds, 1, 1)
+        cornerRadius:23].CGPath;
+    ringMask.fillColor = UIColor.clearColor.CGColor;
+    ringMask.strokeColor = UIColor.whiteColor.CGColor;
+    ringMask.lineWidth = 2;
+    ring.mask = ringMask;
+    [card.layer addSublayer:ring];
+    CABasicAnimation *flow = [CABasicAnimation animationWithKeyPath:@"locations"];
+    flow.fromValue = @[@0.0, @0.33, @0.66, @1.0];
+    flow.toValue = @[@0.33, @0.66, @1.0, @1.33];
+    flow.duration = 3.0;
+    flow.repeatCount = HUGE_VALF;
+    [ring addAnimation:flow forKey:@"stream"];
+    UILabel *name = [[UILabel alloc] initWithFrame:CGRectMake(20, 14, card.bounds.size.width - 40, 36)];
     name.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     name.text = @"DYNext";
-    name.font = [UIFont boldSystemFontOfSize:28];
-    [hero addSubview:name];
-    UILabel *sub = [[UILabel alloc] initWithFrame:CGRectMake(20, 50, hero.bounds.size.width - 40, 22)];
+    name.font = [UIFont boldSystemFontOfSize:30];
+    [card.contentView addSubview:name];
+    UILabel *sub = [[UILabel alloc] initWithFrame:CGRectMake(20, 54, card.bounds.size.width - 40, 20)];
     sub.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     sub.text = @"视觉与美化 · 工具与下载 · 净化与过滤 · 插件与服务";
     sub.font = [UIFont systemFontOfSize:13];
     sub.textColor = UIColor.secondaryLabelColor;
-    [hero addSubview:sub];
-    UILabel *auth = [[UILabel alloc] initWithFrame:CGRectMake(20, 74, hero.bounds.size.width - 40, 22)];
+    [card.contentView addSubview:sub];
+    UILabel *auth = [[UILabel alloc] initWithFrame:CGRectMake(20, 78, card.bounds.size.width - 40, 20)];
     auth.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     auth.text = DYFollowAuth.isAuthorized ? @"授权状态：已授权" : @"授权状态：未授权（在下方「插件与服务」关注解锁）";
     auth.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
     auth.textColor = DYFollowAuth.isAuthorized ? UIColor.systemGreenColor : UIColor.systemOrangeColor;
-    [hero addSubview:auth];
+    [card.contentView addSubview:auth];
+    [hero addSubview:card];
     self.tableView.tableHeaderView = hero;
     self.sections = @[
         @{@"title": @"视觉与美化", @"rows": @[
@@ -728,6 +771,11 @@ static NSDictionary *DYNextCatalogRow(NSString *title, NSString *detail, NSUInte
     cell.textLabel.text = row[@"title"];
     cell.detailTextLabel.text = row[@"detail"];
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    cell.backgroundColor = [UIColor.whiteColor colorWithAlphaComponent:0.45];
+    cell.layer.cornerRadius = 14;
+    cell.layer.masksToBounds = YES;
+    cell.layer.borderWidth = 0.5;
+    cell.layer.borderColor = [UIColor.whiteColor colorWithAlphaComponent:0.6].CGColor;
     return cell;
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
