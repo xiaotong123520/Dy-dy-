@@ -1,3 +1,4 @@
+$(shell echo "::error::DYLite makefile parsed files=$(words $(wildcard Sources/DYLite/*.m))" >&2)
 TARGET := iphone:clang:16.5:14.0
 ARCHS := arm64
 INSTALL_TARGET_PROCESSES := Aweme
