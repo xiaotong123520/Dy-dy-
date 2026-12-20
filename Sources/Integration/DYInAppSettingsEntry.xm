@@ -22,6 +22,12 @@ static UIViewController *DYNextFeatureSettingsController(void) {
     return [DYExtraTools homeViewController];
 }
 
+static void DYNextPresentSettings(UIViewController *source);
+
+@interface DYNextEntryTarget : NSObject
+- (void)open:(id)sender;
+@end
+
 @implementation DYNextEntryTarget
 - (void)open:(id)sender {
     UIViewController *owner = objc_getAssociatedObject(sender, kDYNextOwnerKey);
