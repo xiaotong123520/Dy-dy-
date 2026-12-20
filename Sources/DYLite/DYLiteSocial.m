@@ -99,7 +99,7 @@ static NSString *DYLSNowString(void) {
 /// Append one timestamped line to a log config key, keeping the tail.
 static void DYLSAppendLog(NSString *key, NSString *message) {
     if (key.length == 0 || message.length == 0) return;
-    @synchronized ([DYLiteSocialManager class]) {
+    @synchronized (NSClassFromString(@"DYLiteSocialManager")) {
         NSString *line = [NSString stringWithFormat:@"[%@] %@",
                                                     DYLSNowString(), message];
         NSString *old = DYLSConfigString(key) ?: @"";
@@ -780,7 +780,7 @@ static void DYLSArchiveRecalledMessage(id model, NSString *via) {
         NSString *createTime = created
             ? DYLSStringFromValue(created) ?: @"" : @"";
 
-        @synchronized ([DYLiteSocialManager class]) {
+        @synchronized (NSClassFromString(@"DYLiteSocialManager")) {
             NSMutableArray<NSDictionary *> *entries =
                 [DYLSReadRecallArchive() mutableCopy];
             if (messageId.length > 0) {

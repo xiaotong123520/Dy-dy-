@@ -755,12 +755,12 @@ BOOL DYLiteVisualImportShareCode(NSString *code, NSError **error) {
     self.tableView.tableHeaderView = header;
     [[NSNotificationCenter defaultCenter] addObserver:self
         selector:@selector(refreshPreview) name:kRefreshNote object:nil];
-    objc_setAssociatedObject(self, (const void *)@selector(refreshPreview), preview,
+    objc_setAssociatedObject(self, (const void *)sel_getUid("refreshPreview"), preview,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 - (void)refreshPreview {
     DYLSkinBackgroundView *preview =
-        objc_getAssociatedObject(self, (const void *)@selector(refreshPreview));
+        objc_getAssociatedObject(self, (const void *)sel_getUid("refreshPreview"));
     [preview rebuild];
     [self.tableView reloadData];
 }
