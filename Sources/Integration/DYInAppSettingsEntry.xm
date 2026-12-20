@@ -18,6 +18,7 @@ static NSMutableDictionary<NSString *, NSValue *> *gDYNextOriginalIMPs;
 - (void)open:(id)sender;
 @end
 
+static void DYNextPresentSettings(UIViewController *source);
 @implementation DYNextInAppSettingsController
 - (void)viewDidLoad {
     [super viewDidLoad];
@@ -317,7 +318,7 @@ static id DYNextSettingsSections(id owner, SEL selector) {
     BOOL isMainController = settingsClass && [controller isKindOfClass:settingsClass];
     BOOL isSearching = [DYNextRead(controller, @"onSearchStatus") boolValue];
     // The account section is a reliable marker for the main settings list.
-    if (!(!isSearching && value.count > 0)) {
+    if (!(!isSearching && [value count] > 0)) {
         if (!gDYNextSettingsSkipLogged) {
             NSLog(@"[DYNext][SettingsEntry] main-list gate rejected: accountSection=%d controller=%@ isMain=%d searching=%d",
                   hasAccountSection, controller ? NSStringFromClass([controller class]) : @"(nil)",
