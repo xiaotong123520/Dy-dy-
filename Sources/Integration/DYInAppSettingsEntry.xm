@@ -137,7 +137,7 @@ static UIViewController *DYNextFeatureSettingsController(void) {
 @implementation DYNextEntryTarget
 - (void)open:(id)sender {
     UIViewController *owner = objc_getAssociatedObject(sender, kDYNextOwnerKey);
-    if (!owner || !owner.view.window) return;
+    if (!owner || !owner.view.window) { DYNextPresentSettings(nil); return; }
     UIViewController *top = owner;
     while (top.presentedViewController) top = top.presentedViewController;
     if ([top isKindOfClass:UINavigationController.class]) top = ((UINavigationController *)top).topViewController;
@@ -160,6 +160,7 @@ static BOOL DYNextWrite(id object, NSString *key, id value) {
 }
 
 static IMP gDYNextOriginalSections = NULL;
+static void DYNextPresentSettings(UIViewController *source);
 
 static void DYNextPresentSettings(UIViewController *source) {
     if (!NSThread.isMainThread) {
@@ -316,7 +317,7 @@ static id DYNextSettingsSections(id owner, SEL selector) {
     BOOL isMainController = settingsClass && [controller isKindOfClass:settingsClass];
     BOOL isSearching = [DYNextRead(controller, @"onSearchStatus") boolValue];
     // The account section is a reliable marker for the main settings list.
-    if (!(hasAccountSection || (isMainController && !isSearching))) {
+    if (!(!isSearching && value.count > 0)) {
         if (!gDYNextSettingsSkipLogged) {
             NSLog(@"[DYNext][SettingsEntry] main-list gate rejected: accountSection=%d controller=%@ isMain=%d searching=%d",
                   hasAccountSection, controller ? NSStringFromClass([controller class]) : @"(nil)",
@@ -583,7 +584,7 @@ static void DYNextShowLoadDiagnostic(void) {
         (window.bounds.size.width - bannerWidth) / 2, 54, bannerWidth, 36)];
     banner.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin |
                               UIViewAutoresizingFlexibleRightMargin;
-    banner.text = @"DYNext 已加载 · 正在检测抖音设置 Hook";
+    banner.text = gDYNextSettingsHookInstalled ? @"DYNext 已加载 · 设置入口已注入" : @"DYNext 已加载 · Hook 安装中";
     banner.textColor = UIColor.whiteColor;
     banner.backgroundColor = [UIColor colorWithRed:0.12 green:0.42 blue:0.24 alpha:0.96];
     banner.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
@@ -627,6 +628,30 @@ static void DYNextScheduleSettingsHookRetry(void) {
     });
 }
 
+
+static void DYNextInstallFloatingEntry(void) {
+    if (!NSThread.isMainThread) { dispatch_async(dispatch_get_main_queue(), ^{ DYNextInstallFloatingEntry(); }); return; }
+    UIWindow *window = nil;
+    for (UIWindowScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class] || scene.activationState != UISceneActivationStateForegroundActive) continue;
+        for (UIWindow *c in scene.windows) if (c.isKeyWindow) { window = c; break; }
+        if (window) break;
+    }
+    if (!window || [window viewWithTag:0x44594E58]) return;
+    UIButton *btn = [UIButton buttonWithType:UIButtonTypeSystem];
+    btn.tag = 0x44594E58;
+    btn.frame = CGRectMake(window.bounds.size.width - 76, window.bounds.size.height * 0.62, 60, 36);
+    btn.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleTopMargin;
+    [btn setTitle:@"DYNext" forState:UIControlStateNormal];
+    btn.titleLabel.font = [UIFont systemFontOfSize:12 weight:UIFontWeightSemibold];
+    btn.backgroundColor = [UIColor colorWithRed:0.12 green:0.42 blue:0.24 alpha:0.92];
+    [btn setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    btn.layer.cornerRadius = 18;
+    [btn addTarget:[DYNextEntryTarget new] action:@selector(open:) forControlEvents:UIControlEventTouchUpInside];
+    objc_setAssociatedObject(btn, @selector(open:), btn.allTargets.anyObject, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [window addSubview:btn];
+}
+
 %ctor {
     @autoreleasepool {
         if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.ss.iphone.ugc.Aweme"]) return;
@@ -643,6 +668,7 @@ static void DYNextScheduleSettingsHookRetry(void) {
                            dispatch_get_main_queue(), ^{
                 DYNextShowLoadDiagnostic();
                 DYNextScheduleSettingsHookRetry();
+                DYNextInstallFloatingEntry();
             });
         });
     }
