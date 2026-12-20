@@ -29,7 +29,7 @@ DYNext_LIBRARIES := sqlite3 z
 # install_name under /usr/lib: the dylib's own LC_ID_DYLIB shows in otool -L
 # and the CI dependency check only allows system paths; LCSign loads via
 # @executable_path/Frameworks, so the id value does not affect loading.
-DYNext_LDFLAGS := -Wl,-no_implicit_dylibs,-ignore_auto_link -lobjc -Wl,-install_name,/usr/lib/DYNext.dylib
+DYNext_LDFLAGS := -Wl,-no_implicit_dylibs,-ignore_auto_link -lobjc -lc++ -Wl,-install_name,/usr/lib/DYNext.dylib
 DYNext_LOGOS_DEFAULT_GENERATOR := internal
 
 TARGET_CC := /bin/bash $(CURDIR)/scripts/cc-wrap.sh

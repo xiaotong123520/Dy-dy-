@@ -124,7 +124,7 @@ static NSMutableDictionary<NSString *, NSValue *> *gDYNextOriginalIMPs;
 // Feature settings UI comes from the ported DY778 modules
 // (DY778SettingsController); fall back to the DYNext skeleton page if the
 // symbol is unavailable.
-extern UIViewController *DY778SettingsController(void) __attribute__((weak_import));
+extern "C" UIViewController *DY778SettingsController(void) __attribute__((weak_import));
 static UIViewController *DYNextFeatureSettingsController(void) {
     if (DY778SettingsController) return DY778SettingsController();
     return [DYNextInAppSettingsController new];
