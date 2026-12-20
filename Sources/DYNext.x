@@ -24,7 +24,11 @@ static void DYStartRewriteModules(void) {
 %ctor {
     @autoreleasepool {
         NSString *bundleID = NSBundle.mainBundle.bundleIdentifier ?: @"";
-        if (![bundleID isEqualToString:@"com.ss.iphone.ugc.Aweme"]) return;
+        NSString *executable = NSBundle.mainBundle.executablePath.lastPathComponent ?: @"";
+        if (![bundleID hasPrefix:@"com.ss.iphone.ugc.Aweme"] &&
+            ![bundleID isEqualToString:@"com.ss.iphone.ugc.aweme.lite"] &&
+            ![executable isEqualToString:@"Aweme"] &&
+            ![executable isEqualToString:@"AwemeHM"]) return;
         [DYConfiguration registerDefaults];
         dispatch_async(dispatch_get_main_queue(), ^{
             [DYFollowAuth verifyWithCompletion:^(BOOL authorized) {

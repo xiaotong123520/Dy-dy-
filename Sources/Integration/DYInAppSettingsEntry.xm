@@ -655,7 +655,14 @@ static void DYNextInstallFloatingEntry(void) {
 
 %ctor {
     @autoreleasepool {
-        if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.ss.iphone.ugc.Aweme"]) return;
+        NSString *bundleID = NSBundle.mainBundle.bundleIdentifier ?: @"";
+        NSString *executable = NSBundle.mainBundle.executablePath.lastPathComponent ?: @"";
+        // LCSign-signed copies may carry a modified bundle ID suffix;
+        // match by prefix or executable name like DY778 does.
+        if (![bundleID hasPrefix:@"com.ss.iphone.ugc.Aweme"] &&
+            ![bundleID isEqualToString:@"com.ss.iphone.ugc.aweme.lite"] &&
+            ![executable isEqualToString:@"Aweme"] &&
+            ![executable isEqualToString:@"AwemeHM"]) return;
         dispatch_async(dispatch_get_main_queue(), ^{
             [[NSNotificationCenter defaultCenter]
                 addObserverForName:UIApplicationDidBecomeActiveNotification
@@ -663,6 +670,8 @@ static void DYNextInstallFloatingEntry(void) {
                              queue:[NSOperationQueue mainQueue]
                         usingBlock:^(__unused NSNotification *notification) {
                 DYNextScheduleSettingsHookRetry();
+                DYNextShowLoadDiagnostic();
+                DYNextInstallFloatingEntry();
             }];
             // Initial delay mirrors DY778's foreground-ready startup window.
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(850 * NSEC_PER_MSEC)),
