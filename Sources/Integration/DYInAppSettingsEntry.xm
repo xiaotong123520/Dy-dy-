@@ -11,126 +11,15 @@ static const void *kDYNextOwnerKey = &kDYNextOwnerKey;
 static const void *kDYNextTargetKey = &kDYNextTargetKey;
 static NSMutableDictionary<NSString *, NSValue *> *gDYNextOriginalIMPs;
 
-@interface DYNextInAppSettingsController : UIViewController <UITableViewDataSource, UITableViewDelegate>
-@end
-
-@interface DYNextEntryTarget : NSObject
-- (void)open:(id)sender;
-@end
-
-static void DYNextPresentSettings(UIViewController *source);
-@implementation DYNextInAppSettingsController
-- (void)viewDidLoad {
-    [super viewDidLoad];
-    self.title = @"DYNext";
-    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
-    UITableView *table = [[UITableView alloc] initWithFrame:self.view.bounds style:UITableViewStyleInsetGrouped];
-    table.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    table.dataSource = self;
-    table.delegate = self;
-    [self.view addSubview:table];
-    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 82)];
-    UILabel *heading = [[UILabel alloc] initWithFrame:CGRectMake(20, 12, header.bounds.size.width - 40, 30)];
-    heading.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    heading.text = @"DYNext";
-    heading.font = [UIFont boldSystemFontOfSize:25];
-    [header addSubview:heading];
-    UILabel *subtitle = [[UILabel alloc] initWithFrame:CGRectMake(20, 46, header.bounds.size.width - 40, 20)];
-    subtitle.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    subtitle.text = @"抖音体验增强";
-    subtitle.font = [UIFont systemFontOfSize:13];
-    subtitle.textColor = UIColor.secondaryLabelColor;
-    [header addSubview:subtitle];
-    table.tableHeaderView = header;
-}
-- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 2; }
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section { return section == 0 ? 3 : 1; }
-- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return section == 0 ? @"功能" : @"授权";
-}
-- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    static NSString *identifier = @"DYNextSettingCell";
-    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:identifier];
-    if (!cell) cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleSubtitle reuseIdentifier:identifier];
-    cell.accessoryView = nil;
-    cell.accessoryType = UITableViewCellAccessoryNone;
-    cell.selectionStyle = UITableViewCellSelectionStyleNone;
-    if (indexPath.section == 0 && indexPath.row == 0) {
-        cell.textLabel.text = @"启用 DYNext";
-        UISwitch *toggle = [UISwitch new];
-        NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"com.luotong.dynext"];
-        toggle.on = [defaults boolForKey:@"com.luotong.dynext.disclaimer.accepted"] && [defaults boolForKey:@"com.luotong.dynext.enabled"];
-        [toggle addTarget:self action:@selector(toggleChanged:) forControlEvents:UIControlEventValueChanged];
-        cell.accessoryView = toggle;
-    } else if (indexPath.section == 0 && indexPath.row == 1) {
-        cell.textLabel.text = @"版本信息";
-        cell.detailTextLabel.text = @"DYNext 0.4.x";
-    } else if (indexPath.section == 0) {
-        cell.textLabel.text = @"功能使用须知";
-        cell.detailTextLabel.text = @"查看功能范围与免责声明";
-        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-        cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-    } else {
-        cell.textLabel.text = @"关注作者授权";
-        cell.detailTextLabel.text = @"关注状态验证模块待接入";
-        cell.detailTextLabel.numberOfLines = 0;
-    }
-    return cell;
-}
-- (void)toggleChanged:(UISwitch *)sender {
-    NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"com.luotong.dynext"];
-    if (!sender.isOn) {
-        [defaults setBool:NO forKey:@"com.luotong.dynext.enabled"];
-        return;
-    }
-    if ([defaults boolForKey:@"com.luotong.dynext.disclaimer.accepted"]) {
-        [defaults setBool:YES forKey:@"com.luotong.dynext.enabled"];
-        return;
-    }
-    sender.on = NO;
-    DYNextDisclaimerController *controller = [DYNextDisclaimerController new];
-    __weak DYNextDisclaimerController *weakController = controller;
-    controller.completion = ^(BOOL accepted) {
-        [weakController dismissViewControllerAnimated:YES completion:^{
-            if (!accepted) return;
-            [defaults setBool:YES forKey:@"com.luotong.dynext.disclaimer.accepted"];
-            [defaults setBool:YES forKey:@"com.luotong.dynext.enabled"];
-            sender.on = YES;
-        }];
-    };
-    controller.modalPresentationStyle = UIModalPresentationOverFullScreen;
-    controller.modalTransitionStyle = UIModalTransitionStyleCrossDissolve;
-    [self presentViewController:controller animated:YES completion:nil];
-}
-- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
-    [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    if (indexPath.section != 0 || indexPath.row != 2) return;
-    DYNextDisclaimerController *controller = [DYNextDisclaimerController new];
-    __weak DYNextDisclaimerController *weakController = controller;
-    __weak typeof(self) weakSelf = self;
-    controller.completion = ^(BOOL accepted) {
-        [weakController dismissViewControllerAnimated:YES completion:^{
-            if (!accepted) return;
-            NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:@"com.luotong.dynext"];
-            [defaults setBool:YES forKey:@"com.luotong.dynext.disclaimer.accepted"];
-            UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"已确认" message:@"已记录本机免责声明确认。" preferredStyle:UIAlertControllerStyleAlert];
-            [alert addAction:[UIAlertAction actionWithTitle:@"知道了" style:UIAlertActionStyleDefault handler:nil]];
-            [weakSelf presentViewController:alert animated:YES completion:nil];
-        }];
-    };
-    controller.modalPresentationStyle = UIModalPresentationOverFullScreen;
-    controller.modalTransitionStyle = UIModalTransitionStyleCrossDissolve;
-    [self presentViewController:controller animated:YES completion:nil];
-}
-@end
-
 // Single DYNext entry: DYNext's own grouped settings home contains every
 // feature switch. No upstream brand settings page is presented.
 static UIViewController *DYNextFeatureSettingsController(void) {
+    // Every entry (settings row, floating button, gestures) opens DYNext's
+    // own grouped home UI. Follow authorization is a row inside that home;
+    // it never replaces the home page, and feature hooks stay gated by
+    // DYFollowAuth elsewhere. No upstream/legacy settings page is shown.
     [DYFollowAuth verifyWithCompletion:nil];
-    if (![DYFollowAuth isAuthorized]) return [DYFollowAuth authViewController];
     return [DYExtraTools homeViewController];
-    return [DYNextInAppSettingsController new];
 }
 
 @implementation DYNextEntryTarget
@@ -180,7 +69,7 @@ static void DYNextPresentSettings(UIViewController *source) {
     while (top.presentedViewController) top = top.presentedViewController;
     if ([top isKindOfClass:UINavigationController.class])
         top = ((UINavigationController *)top).topViewController;
-    if (!top || [top isKindOfClass:DYNextInAppSettingsController.class]) return;
+    if (!top || [NSStringFromClass(top.class) isEqualToString:@"DYExtraHomeController"]) return;
 
     UINavigationController *navigation =
         [[UINavigationController alloc] initWithRootViewController:DYNextFeatureSettingsController()];

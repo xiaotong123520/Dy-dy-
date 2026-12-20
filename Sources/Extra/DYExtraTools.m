@@ -291,6 +291,7 @@ static NSString *DYExtraDiagnosticsText(void) {
 - (NSDictionary *)rowAt:(NSIndexPath *)path {
     return self.sections[path.section][@"rows"][path.row];
 }
+- (void)dynextClose { [self dismissViewControllerAnimated:YES completion:nil]; }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return self.sections.count; }
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
     return [self.sections[section][@"rows"] count];
@@ -616,13 +617,36 @@ static NSDictionary *DYNextCatalogRow(NSString *title, NSString *detail, NSUInte
 }
 
 @implementation DYExtraHomeController
+- (instancetype)init {
+    return [super initWithStyle:UITableViewStyleInsetGrouped];
+}
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"DYNext";
-    self.tableView = [[UITableView alloc] initWithFrame:self.view.bounds
-        style:UITableViewStyleInsetGrouped];
-    self.tableView.delegate = self;
-    self.tableView.dataSource = self;
+    self.view.backgroundColor = UIColor.systemGroupedBackgroundColor;
+    self.navigationItem.rightBarButtonItem =
+        [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone
+            target:self action:@selector(dynextClose)];
+    // DYNext own hero header (self-written UI, not an upstream settings page).
+    UIView *hero = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 104)];
+    UILabel *name = [[UILabel alloc] initWithFrame:CGRectMake(20, 14, hero.bounds.size.width - 40, 34)];
+    name.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    name.text = @"DYNext";
+    name.font = [UIFont boldSystemFontOfSize:28];
+    [hero addSubview:name];
+    UILabel *sub = [[UILabel alloc] initWithFrame:CGRectMake(20, 50, hero.bounds.size.width - 40, 22)];
+    sub.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    sub.text = @"视觉与美化 · 工具与下载 · 净化与过滤 · 插件与服务";
+    sub.font = [UIFont systemFontOfSize:13];
+    sub.textColor = UIColor.secondaryLabelColor;
+    [hero addSubview:sub];
+    UILabel *auth = [[UILabel alloc] initWithFrame:CGRectMake(20, 74, hero.bounds.size.width - 40, 22)];
+    auth.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    auth.text = DYFollowAuth.isAuthorized ? @"授权状态：已授权" : @"授权状态：未授权（在下方「插件与服务」关注解锁）";
+    auth.font = [UIFont systemFontOfSize:13 weight:UIFontWeightSemibold];
+    auth.textColor = DYFollowAuth.isAuthorized ? UIColor.systemGreenColor : UIColor.systemOrangeColor;
+    [hero addSubview:auth];
+    self.tableView.tableHeaderView = hero;
     self.sections = @[
         @{@"title": @"视觉与美化", @"rows": @[
             DYNextRow(@"皮肤装扮", @"壁纸/玻璃/粒子/Dock/分享码", @"skin"),

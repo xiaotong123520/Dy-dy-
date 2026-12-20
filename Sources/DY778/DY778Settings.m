@@ -2694,7 +2694,7 @@ UIViewController *DY778SettingsController(void) {
     // DYNext: single entry with DYNext's own grouped settings home.
     Class tools = NSClassFromString(@"DYExtraTools");
     UIViewController *home = tools ? [tools performSelector:@selector(homeViewController)] : nil;
-    return home ?: [[DY778SettingsViewController alloc] initWithPage:@"home"];
+    return home;
 }
 @interface DY778CommentToolbarEditor : DY778SettingsViewController
 @end

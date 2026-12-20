@@ -1202,7 +1202,7 @@ static BOOL DYYYShouldHandleSpeedFeatures(void) {
         if (rootViewController) {
             Class dyNextTools = NSClassFromString(@"DYExtraTools");
             UIViewController *dyNextHome = dyNextTools ? [dyNextTools performSelector:@selector(homeViewController)] : nil;
-            UIViewController *settingVC = dyNextHome ? [[UINavigationController alloc] initWithRootViewController:dyNextHome] : [[DYYYSettingViewController alloc] init];
+            UIViewController *settingVC = dyNextHome ? [[UINavigationController alloc] initWithRootViewController:dyNextHome] : nil;
 
             if (settingVC) {
                 BOOL isIPad = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad;
