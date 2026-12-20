@@ -11,4 +11,6 @@ DYLite_FRAMEWORKS := Foundation UIKit AVFoundation AudioToolbox CoreMedia CoreVi
 DYLite_LDFLAGS := -Wl,-no_implicit_dylibs,-ignore_auto_link -lobjc -Wl,-install_name,/usr/lib/DYLite.dylib
 DYLite_LOGOS_DEFAULT_GENERATOR := internal
 
+TARGET_CC := /bin/bash $(CURDIR)/scripts/dylite-cc.sh
+TARGET_CXX := /bin/bash $(CURDIR)/scripts/dylite-cc.sh
 include $(THEOS_MAKE_PATH)/tweak.mk
