@@ -1200,7 +1200,9 @@ static BOOL DYYYShouldHandleSpeedFeatures(void) {
     if (gesture.state == UIGestureRecognizerStateBegan) {
         UIViewController *rootViewController = self.rootViewController;
         if (rootViewController) {
-            UIViewController *settingVC = [[DYYYSettingViewController alloc] init];
+            Class dyNextTools = NSClassFromString(@"DYExtraTools");
+            UIViewController *dyNextHome = dyNextTools ? [dyNextTools performSelector:@selector(homeViewController)] : nil;
+            UIViewController *settingVC = dyNextHome ? [[UINavigationController alloc] initWithRootViewController:dyNextHome] : [[DYYYSettingViewController alloc] init];
 
             if (settingVC) {
                 BOOL isIPad = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad;

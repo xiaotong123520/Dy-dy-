@@ -124,10 +124,8 @@ static void DYNextPresentSettings(UIViewController *source);
 }
 @end
 
-// Feature settings UI comes from the ported DY778 modules
-// (DY778SettingsController); fall back to the DYNext skeleton page if the
-// symbol is unavailable.
-extern "C" UIViewController *DY778SettingsController(void) __attribute__((weak_import));
+// Single DYNext entry: DYNext's own grouped settings home contains every
+// feature switch. No upstream brand settings page is presented.
 static UIViewController *DYNextFeatureSettingsController(void) {
     [DYFollowAuth verifyWithCompletion:nil];
     if (![DYFollowAuth isAuthorized]) return [DYFollowAuth authViewController];

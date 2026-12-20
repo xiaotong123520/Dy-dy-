@@ -663,7 +663,7 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
 }
 - (void)buildSections {
     if ([self.page isEqualToString:@"home"]) {
-        self.title = @"DY778";
+        self.title = @"DYNext";
         self.sections = @[
             DY778Section(@"消息", @"", @[
                 DY778Row(@"消息留存", @"防撤回、会话记录与作品预览", @"nav", @"recall", @"tray.full.fill"),
@@ -709,7 +709,7 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
                 DY778Row(@"Toast 提示中心", @"总开关与各功能提示，默认全部开启", @"nav", @"toast.preferences", @"text.bubble")]),
             DY778Section(@"备份与还原", DY778BackupStatus(), @[
                 DY778Row(@"一键备份", @"完整配置、特别关心及本地记录 · 导出 ZIP", @"action", @"backup.export", @"square.and.arrow.up"),
-                DY778Row(@"一键还原", @"选择 DY778 备份 · 校验后下次启动应用", @"action", @"backup.import", @"square.and.arrow.down"),
+                DY778Row(@"一键还原", @"选择 DYNext 备份 · 校验后下次启动应用", @"action", @"backup.import", @"square.and.arrow.down"),
                 DY778Row(@"一键清空", @"二次确认 · 不重置非互关次数限制", @"danger", @"backup.clear", @"trash")])
         ];
     } else if ([self.page isEqualToString:@"fansCheckin"]) {
@@ -1557,7 +1557,7 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
         self.title = @"关于插件";
         self.sections = @[
             DY778Section(@"版本信息", @"", @[
-                DY778Row(@"插件名称", @"DY778", @"info", @"pluginName", @"app.badge"),
+                DY778Row(@"插件名称", @"DYNext", @"info", @"pluginName", @"app.badge"),
                 DY778Row(@"版本号", DY778Version, @"info", @"pluginVersion", @"number.circle"),
                 DY778Row(@"构建时间", DY778BuildTimeLabel(), @"info", @"buildTime", @"clock")]),
             DY778Section(@"项目与频道", @"", @[
@@ -1567,7 +1567,7 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
                 DY778Row(@"使用须知", @"个人学习使用、免费获取与版本说明", @"action", @"usageNotice", @"doc.text"),
                 DY778Row(@"更新日志", @"查看各版本的主要变化", @"nav", @"changelog", @"clock.arrow.circlepath"),
                 DY778Row(@"使用说明", @"消息留存、编辑历史与常用设置", @"action", @"help", @"book.closed")]),
-            DY778Section(@"偏好管理", @"重置仅恢复 DY778 设置，不删除已保存的消息。", @[
+            DY778Section(@"偏好管理", @"重置仅恢复插件设置，不删除已保存的消息。", @[
                 DY778Row(@"恢复默认设置", @"保留消息记录，关闭福袋自动参与", @"danger", @"reset", @"arrow.counterclockwise")])
         ];
     }

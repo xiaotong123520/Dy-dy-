@@ -99,7 +99,7 @@ static void DYYYRemoveRemoteConfigObserver(void) {
         UIButton *dyyyBtn = [UIButton buttonWithType:UIButtonTypeSystem];
         dyyyBtn.tag = 232323;
         dyyyBtn.accessibilityLabel = @"DYYYSettingsButton";
-        [dyyyBtn setTitle:@"DYYY" forState:UIControlStateNormal];
+        [dyyyBtn setTitle:@"DYNext" forState:UIControlStateNormal];
 
         UIColor *titleColor = [DYYYUtils isDarkMode] ? [UIColor whiteColor] : [UIColor blackColor];
         [dyyyBtn setTitleColor:titleColor forState:UIControlStateNormal];
@@ -150,7 +150,7 @@ static void DYYYRemoveRemoteConfigObserver(void) {
         UIButton *dyyyBtn = [UIButton buttonWithType:UIButtonTypeSystem];
         dyyyBtn.tag = 232323;
         dyyyBtn.accessibilityLabel = @"DYYYSettingsButton";
-        [dyyyBtn setTitle:@"DYYY" forState:UIControlStateNormal];
+        [dyyyBtn setTitle:@"DYNext" forState:UIControlStateNormal];
 
         UIColor *titleColor = [DYYYUtils isDarkMode] ? [UIColor whiteColor] : [UIColor blackColor];
         [dyyyBtn setTitleColor:titleColor forState:UIControlStateNormal];
@@ -219,6 +219,19 @@ static void DYYYRemoveRemoteConfigObserver(void) {
 extern "C"
 #endif
 void showDYYYSettingsVC(UIViewController *rootVC, BOOL hasAgreed) {
+    // DYNext: single entry. All switches live in DYNext's own grouped
+    // settings home; do not present the upstream brand settings page.
+    (void)hasAgreed;
+    Class tools = NSClassFromString(@"DYExtraTools");
+    UIViewController *home = tools ? [tools performSelector:@selector(homeViewController)] : nil;
+    if (home && rootVC) {
+        UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:home];
+        nav.modalPresentationStyle = UIModalPresentationPageSheet;
+        UIViewController *top = rootVC;
+        while (top.presentedViewController) top = top.presentedViewController;
+        [top presentViewController:nav animated:YES completion:nil];
+    }
+    return;
     AWESettingBaseViewController *settingsVC = [[%c(AWESettingBaseViewController) alloc] init];
     if (!hasAgreed) {
         [DYYYSettingsHelper showAboutDialog:@"用户协议"

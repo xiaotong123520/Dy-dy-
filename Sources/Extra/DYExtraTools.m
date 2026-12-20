@@ -5,7 +5,7 @@
 #import <Photos/Photos.h>
 #import <objc/message.h>
 
-extern UIViewController *DY778SettingsController(void) __attribute__((weak_import));
+extern UIViewController *DY778SettingsPageController(NSString *page) __attribute__((weak_import));
 
 static void DYExtraAlert(UIViewController *from, NSString *title, NSString *message) {
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:title
@@ -232,31 +232,228 @@ static NSString *DYExtraDiagnosticsText(void) {
 }
 @end
 
-// ---------- Grouped home ----------
+// ---------- DYNext catalog (switches rendered in DYNext's own UI) ----------
+#include "DYNextCatalogData.inc"
+
+@interface DYNextCatalogController : UITableViewController
+@property (nonatomic, strong) NSArray<NSDictionary *> *items;
+- (instancetype)initWithSectionIndex:(NSUInteger)index title:(NSString *)title;
+@end
+
+@implementation DYNextCatalogController
+- (instancetype)initWithSectionIndex:(NSUInteger)index title:(NSString *)title {
+    if ((self = [super initWithStyle:UITableViewStyleInsetGrouped])) {
+        NSArray *sections = DYNextCatalogSections();
+        self.items = index < sections.count ? sections[index][@"items"] : @[];
+        self.title = title;
+    }
+    return self;
+}
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return self.items.count;
+}
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    NSDictionary *item = self.items[indexPath.row];
+    NSString *type = item[@"type"];
+    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:type]
+        ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:type];
+    cell.textLabel.text = item[@"title"];
+    cell.accessoryView = nil;
+    cell.accessoryType = UITableViewCellAccessoryNone;
+    cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    if ([type isEqualToString:@"switch"]) {
+        UISwitch *toggle = [UISwitch new];
+        toggle.on = [defaults boolForKey:item[@"key"]];
+        toggle.tag = indexPath.row;
+        [toggle addTarget:self action:@selector(toggleChanged:) forControlEvents:UIControlEventValueChanged];
+        cell.accessoryView = toggle;
+        cell.detailTextLabel.text = nil;
+    } else if ([type isEqualToString:@"picker"]) {
+        id value = [defaults objectForKey:item[@"key"]];
+        cell.detailTextLabel.text = value ? [NSString stringWithFormat:@"%@", value] : @"默认";
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        cell.selectionStyle = UITableViewCellSelectionStyleDefault;
+    } else {
+        id value = [defaults objectForKey:item[@"key"]];
+        cell.detailTextLabel.text = [value isKindOfClass:NSString.class] && [value length]
+            ? value : item[@"placeholder"];
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        cell.selectionStyle = UITableViewCellSelectionStyleDefault;
+    }
+    return cell;
+}
+- (void)toggleChanged:(UISwitch *)sender {
+    NSDictionary *item = self.items[sender.tag];
+    [NSUserDefaults.standardUserDefaults setBool:sender.isOn forKey:item[@"key"]];
+}
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    NSDictionary *item = self.items[indexPath.row];
+    NSString *type = item[@"type"];
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    if ([type isEqualToString:@"picker"]) {
+        NSArray *options = [item[@"key"] isEqualToString:@"DYYYLiveQuality"]
+            ? @[@"蓝光帧彩", @"蓝光", @"超清", @"高清", @"标清", @"自动"]
+            : @[@0.75, @1.0, @1.25, @1.5, @2.0, @2.5, @3.0];
+        UIAlertController *alert = [UIAlertController
+            alertControllerWithTitle:item[@"title"] message:nil
+            preferredStyle:UIAlertControllerStyleActionSheet];
+        for (id option in options) {
+            [alert addAction:[UIAlertAction actionWithTitle:[NSString stringWithFormat:@"%@", option]
+                style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+                    [defaults setObject:option forKey:item[@"key"]];
+                    [tableView reloadRowsAtIndexPaths:@[indexPath]
+                        withRowAnimation:UITableViewRowAnimationNone];
+                }]];
+        }
+        [alert addAction:[UIAlertAction actionWithTitle:@"取消"
+            style:UIAlertActionStyleCancel handler:nil]];
+        alert.popoverPresentationController.sourceView =
+            [tableView cellForRowAtIndexPath:indexPath];
+        [self presentViewController:alert animated:YES completion:nil];
+    } else if ([type isEqualToString:@"textfield"]) {
+        UIAlertController *alert = [UIAlertController
+            alertControllerWithTitle:item[@"title"] message:item[@"placeholder"]
+            preferredStyle:UIAlertControllerStyleAlert];
+        [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+            id value = [defaults objectForKey:item[@"key"]];
+            field.text = [value isKindOfClass:NSString.class] ? value : nil;
+            field.placeholder = item[@"placeholder"];
+        }];
+        [alert addAction:[UIAlertAction actionWithTitle:@"保存"
+            style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+                NSString *text = alert.textFields.firstObject.text ?: @"";
+                if (text.length) [defaults setObject:text forKey:item[@"key"]];
+                else [defaults removeObjectForKey:item[@"key"]];
+                [tableView reloadRowsAtIndexPaths:@[indexPath]
+                    withRowAnimation:UITableViewRowAnimationNone];
+            }]];
+        [alert addAction:[UIAlertAction actionWithTitle:@"取消"
+            style:UIAlertActionStyleCancel handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+    }
+}
+@end
+
+// ---------- About ----------
+@interface DYNextAboutController : UITableViewController
+@end
+@implementation DYNextAboutController
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = @"关于 DYNext";
+}
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return 2; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return section == 0 ? 2 : 1;
+}
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    return section == 0 ? @"版本信息" : @"说明";
+}
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"about"]
+        ?: [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleValue1 reuseIdentifier:@"about"];
+    if (indexPath.section == 0 && indexPath.row == 0) {
+        cell.textLabel.text = @"插件名称"; cell.detailTextLabel.text = @"DYNext";
+    } else if (indexPath.section == 0) {
+        cell.textLabel.text = @"版本"; cell.detailTextLabel.text = @"0.4.x";
+    } else {
+        cell.textLabel.text = @"完全免费，付费购买请退款举报";
+        cell.detailTextLabel.text = nil;
+    }
+    cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    return cell;
+}
+@end
+
+// ---------- Grouped home (single DYNext entry) ----------
 @interface DYExtraHomeController : UITableViewController
 @property (nonatomic, strong) NSArray<NSDictionary *> *sections;
 @end
+
+static NSDictionary *DYNextRow(NSString *title, NSString *detail, NSString *action) {
+    return @{@"title": title, @"detail": detail ?: @"", @"action": action};
+}
+static NSDictionary *DYNextPageRow(NSString *title, NSString *detail, NSString *page) {
+    return DYNextRow(title, detail, [@"page:" stringByAppendingString:page]);
+}
+static NSDictionary *DYNextCatalogRow(NSString *title, NSString *detail, NSUInteger index) {
+    return DYNextRow(title, detail, [NSString stringWithFormat:@"catalog:%lu", (unsigned long)index]);
+}
 
 @implementation DYExtraHomeController
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"DYNext";
+    self.tableView = [[UITableView alloc] initWithFrame:self.view.bounds
+        style:UITableViewStyleInsetGrouped];
+    self.tableView.delegate = self;
+    self.tableView.dataSource = self;
     self.sections = @[
-        @{@"title": @"增强工具", @"rows": @[
-            @{@"title": @"功能设置（DY778）", @"detail": @"播放/评论/直播/消息等全部开关", @"action": @"dy778"},
-            @{@"title": @"界面设置（DYYY）", @"detail": @"双指长按也可打开", @"action": @"dyyy"},
-            @{@"title": @"皮肤装扮", @"detail": @"壁纸/玻璃/粒子/Dock/分享码", @"action": @"skin"},
+        @{@"title": @"视觉与美化", @"rows": @[
+            DYNextRow(@"皮肤装扮", @"壁纸/玻璃/粒子/Dock/分享码", @"skin"),
+            DYNextPageRow(@"外观设置", @"主题与点缀色", @"appearance"),
+            DYNextPageRow(@"播放界面比例", @"右侧栏、昵称与文案大小", @"playbackScale"),
+            DYNextCatalogRow(@"界面透明与缩放", @"顶栏/全局透明、元素缩放、底栏标题", 1),
+            DYNextCatalogRow(@"隐藏设置", @"底栏/侧栏/按钮/标签隐藏", 2),
+            DYNextCatalogRow(@"顶栏移除", @"推荐/关注/精选等频道移除", 3),
         ]},
-        @{@"title": @"媒体工具", @"rows": @[
-            @{@"title": @"自定义解析保存", @"detail": @"填自己的解析接口，无水印保存", @"action": @"parse"},
-            @{@"title": @"音乐搜索", @"detail": @"公开音乐源搜索播放", @"action": @"music"},
+        @{@"title": @"工具与下载", @"rows": @[
+            DYNextPageRow(@"消息留存", @"防撤回、会话记录与作品预览", @"recall"),
+            DYNextPageRow(@"编辑历史", @"消息原文、编辑版本与提醒", @"edit"),
+            DYNextPageRow(@"特别关注", @"联系人变化与动态档案", @"radar"),
+            DYNextPageRow(@"聊天火花", @"本机火花状态与天数", @"spark"),
+            DYNextPageRow(@"时间标签", @"聊天消息时间格式、位置与颜色", @"time"),
+            DYNextPageRow(@"群消息提醒", @"新群免打扰、折叠群特殊通知", @"newGroupMute"),
+            DYNextPageRow(@"直播信息", @"在线人数、开播时长与样式", @"liveInfo"),
+            DYNextPageRow(@"直播数据", @"人气榜、观众送礼值与个人贡献", @"liveAnalysis"),
+            DYNextPageRow(@"直播身份", @"游客身份与 ttwid 设置", @"liveIdentity"),
+            DYNextPageRow(@"直播悬浮入口", @"统一收纳、贴边与透明度", @"liveEntries"),
+            DYNextPageRow(@"直播自动点赞", @"直播间双击启动与次数设置", @"liveLike"),
+            DYNextPageRow(@"灯牌助手", @"已点亮灯牌 · 1 钻续灯", @"lamp"),
+            DYNextPageRow(@"红包助手", @"自动抢红包、提醒与参与记录", @"redEnvelope"),
+            DYNextPageRow(@"福袋助手", @"参与条件、提醒与福袋记录", @"lucky"),
+            DYNextPageRow(@"PK进度条", @"两端精确分与交界差值", @"livePK"),
+            DYNextPageRow(@"连线主播人数", @"PK 与多人连线房间在线人数", @"seatAudience"),
+            DYNextPageRow(@"超级福袋助手", @"自动参与、提醒与参与记录", @"superLucky"),
+            DYNextPageRow(@"直播定时弹幕", @"预选内容、发送间隔与定时任务", @"liveTools"),
+            DYNextPageRow(@"粉丝团自动签到", @"主播多选 · 每日时间 · 免费签到", @"fansCheckin"),
+            DYNextPageRow(@"直播自动领积分", @"前台静默领取 · 跨日重置", @"livePoints"),
+            DYNextPageRow(@"作品解析", @"分享按钮排序、作品下载与弹窗外观", @"shareParser"),
+            DYNextPageRow(@"视频播放", @"倍速、全屏与广告章节跳过", @"playback"),
+            DYNextPageRow(@"拍摄增强", @"普通视频拍摄上限 99999 秒", @"recording"),
+            DYNextPageRow(@"自动播放", @"作品连播与直播卡片停留时间", @"autoPlay"),
+            DYNextPageRow(@"评论设置", @"评论排序、正文展开与蓝字", @"comments"),
+            DYNextPageRow(@"评论可见", @"评论可见范围设置", @"commentVisibility"),
+            DYNextPageRow(@"操作确认", @"作品与评论互动防误触", @"confirm"),
+            DYNextPageRow(@"星牌查询", @"消费等级与粉丝灯牌", @"fans"),
+            DYNextPageRow(@"主页与隐私", @"默认作品页与记录上传设置", @"profilePrivacy"),
+            DYNextPageRow(@"底栏标签", @"底栏文字自定义", @"tabLabels"),
+            DYNextCatalogRow(@"面板设置", @"长按/双击面板保存与动作", 5),
+            DYNextCatalogRow(@"功能设置", @"双击评论、保存头像表情等", 6),
+            DYNextCatalogRow(@"悬浮按钮", @"快捷倍速与一键清屏", 7),
+            DYNextRow(@"自定义解析保存", @"填自己的解析接口，无水印保存", @"parse"),
+            DYNextRow(@"音乐搜索", @"公开音乐源搜索播放", @"music"),
+        ]},
+        @{@"title": @"净化与过滤", @"rows": @[
+            DYNextCatalogRow(@"基本与过滤", @"弹幕改色、倍速、推荐过滤、净化全屏", 0),
+            DYNextCatalogRow(@"隐藏面板", @"长按面板项目精简", 4),
+            DYNextPageRow(@"测试功能", @"疑似广告过滤", @"experimental"),
+            DYNextPageRow(@"列表清理", @"作品与关注清理，分类筛选", @"listClear"),
+            DYNextPageRow(@"缓存管理", @"空间占用、清理与自动整理", @"cache"),
         ]},
         @{@"title": @"插件与服务", @"rows": @[
-            @{@"title": @"授权状态", @"detail": DYFollowAuth.authConfigured
+            DYNextRow(@"授权状态", DYFollowAuth.authConfigured
                 ? (DYFollowAuth.isAuthorized ? @"已授权" : @"未授权，点击关注解锁")
-                : @"未配置作者 UID，全部可用", @"action": @"auth"},
-            @{@"title": @"诊断导出", @"detail": @"导出运行状态文本，便于排障", @"action": @"diag"},
-            @{@"title": @"插件与服务", @"detail": @"备份/反馈/建议/更新日志", @"action": @"services"},
+                : @"未配置作者 UID，全部可用", @"auth"),
+            DYNextPageRow(@"账号切换", @"长按底栏“我”切换或登录账号", @"accountSwitch"),
+            DYNextPageRow(@"数字自定义", @"主页与作品数字，仅本机显示", @"displayStats"),
+            DYNextPageRow(@"快捷设置小窗", @"长按底栏我 · 三指双击", @"quickSettings.preferences"),
+            DYNextPageRow(@"Toast 提示中心", @"总开关与各功能提示", @"toast.preferences"),
+            DYNextRow(@"配置备份与服务", @"备份/反馈/建议/更新日志", @"services"),
+            DYNextRow(@"诊断导出", @"导出运行状态文本，便于排障", @"diag"),
+            DYNextRow(@"关于 DYNext", @"版本信息与说明", @"about"),
         ]},
     ];
 }
@@ -278,32 +475,38 @@ static NSString *DYExtraDiagnosticsText(void) {
 }
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    NSString *action = self.sections[indexPath.section][@"rows"][indexPath.row][@"action"];
-    if ([action isEqualToString:@"dy778"] && DY778SettingsController) {
-        [self.navigationController pushViewController:DY778SettingsController() animated:YES];
-    } else if ([action isEqualToString:@"dyyy"]) {
-        Class cls = NSClassFromString(@"DYYYSettingViewController");
-        if (cls) [self.navigationController pushViewController:[cls new] animated:YES];
-        else DYExtraAlert(self, @"DYYY", @"界面设置暂不可用，可用双指长按打开。");
+    NSDictionary *row = self.sections[indexPath.section][@"rows"][indexPath.row];
+    NSString *action = row[@"action"];
+    UIViewController *next = nil;
+    if ([action hasPrefix:@"page:"] && DY778SettingsPageController) {
+        next = DY778SettingsPageController([action substringFromIndex:5]);
+    } else if ([action hasPrefix:@"catalog:"]) {
+        NSUInteger index = [[action substringFromIndex:8] integerValue];
+        next = [[DYNextCatalogController alloc] initWithSectionIndex:index title:row[@"title"]];
     } else if ([action isEqualToString:@"parse"]) {
-        [self.navigationController pushViewController:[DYExtraParseController new] animated:YES];
+        next = [DYExtraParseController new];
     } else if ([action isEqualToString:@"music"]) {
-        [self.navigationController pushViewController:[DYExtraMusicController new] animated:YES];
+        next = [DYExtraMusicController new];
     } else if ([action isEqualToString:@"auth"]) {
-        [self.navigationController pushViewController:[DYFollowAuth authViewController] animated:YES];
+        next = [DYFollowAuth authViewController];
     } else if ([action isEqualToString:@"skin"]) {
         Class cls = NSClassFromString(@"DYNskinSettingsController");
-        if (cls) [self.navigationController pushViewController:[cls new] animated:YES];
+        if (cls) next = [cls new];
     } else if ([action isEqualToString:@"services"]) {
         Class cls = NSClassFromString(@"DYNextPluginServicesController");
-        if (cls) [self.navigationController pushViewController:[cls new] animated:YES];
+        if (cls) next = [cls new];
+    } else if ([action isEqualToString:@"about"]) {
+        next = [DYNextAboutController new];
     } else if ([action isEqualToString:@"diag"]) {
         NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:@"dynext-diagnostics.txt"];
         [DYExtraDiagnosticsText() writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
         UIActivityViewController *share = [[UIActivityViewController alloc]
             initWithActivityItems:@[[NSURL fileURLWithPath:path]] applicationActivities:nil];
         [self presentViewController:share animated:YES completion:nil];
+        return;
     }
+    if (next) [self.navigationController pushViewController:next animated:YES];
+    else DYExtraAlert(self, row[@"title"], @"该页面暂不可用。");
 }
 @end
 
