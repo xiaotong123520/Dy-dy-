@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
 #import "DYFollowAuth.h"
+#import "DYExtraTools.h"
 #import <objc/runtime.h>
 #import <string.h>
 #import "../Core/DYLicenseManager.h"
@@ -129,7 +130,7 @@ extern "C" UIViewController *DY778SettingsController(void) __attribute__((weak_i
 static UIViewController *DYNextFeatureSettingsController(void) {
     [DYFollowAuth verifyWithCompletion:nil];
     if (![DYFollowAuth isAuthorized]) return [DYFollowAuth authViewController];
-    if (DY778SettingsController) return DY778SettingsController();
+    return [DYExtraTools homeViewController];
     return [DYNextInAppSettingsController new];
 }
 

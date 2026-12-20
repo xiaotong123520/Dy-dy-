@@ -13,6 +13,7 @@ DYNext_FILES := Sources/DYNext.x \
     Sources/Core/DYConfiguration.m \
     Sources/Core/DYLicenseManager.m \
     Sources/Core/DYFollowAuth.m \
+    Sources/Extra/DYExtraTools.m \
     Sources/Core/DYDeviceIdentity.m \
     Sources/Core/DYModuleRegistry.m \
     Sources/UI/DYNextDisclaimerController.m \
@@ -24,7 +25,7 @@ DYNext_FILES := Sources/DYNext.x \
     $(wildcard Sources/DY778/*.m) \
     $(wildcard Sources/DYYY/*.m) \
     $(wildcard Sources/DYYY/*.xm)
-DYNext_CFLAGS := -fobjc-arc -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations -Wno-unused-function -Wno-error=nullability-completeness -Wno-error=property-attribute-mismatch -Wno-error=objc-property-no-attribute -Wno-error -ISources/DY778 -ISources/Core -ISources -ISources/DYYY -DDY778_BUILD_TIME='"DYNext port"' 
+DYNext_CFLAGS := -fobjc-arc -Wall -Wextra -Wno-unused-parameter -Wno-deprecated-declarations -Wno-unused-function -Wno-error=nullability-completeness -Wno-error=property-attribute-mismatch -Wno-error=objc-property-no-attribute -Wno-error -ISources/DY778 -ISources/Core -ISources -ISources/DYYY -ISources/Extra -DDY778_BUILD_TIME='"DYNext port"' 
 DYNext_FRAMEWORKS := Foundation UIKit Security AudioToolbox CoreGraphics QuartzCore WebKit AVKit AVFoundation CoreMedia Photos PhotosUI QuickLook UserNotifications ImageIO JavaScriptCore UniformTypeIdentifiers CoreAudio CoreVideo CoreImage Accelerate MediaToolbox AVFAudio MobileCoreServices
 DYNext_LIBRARIES := sqlite3 z
 # Match DY778's non-jailbreak-safe link strategy: avoid Theos auto-linking
