@@ -65,6 +65,7 @@
 #import "DYLiteXuuZChat.h"
 #import "DYLiteXuuZMedia.h"
 #import "DYLiteXuuZConfig.h"
+#import "DY778MergedEntry.h"
 
 static NSString * const kDYLSettingsIdentifier = @"DYLite.Settings";
 static const NSInteger kDYLSettingsCellType = 26;
@@ -720,6 +721,7 @@ static void DYLiteInstallEntry(void) {
     DYLRegisterFeatureInstaller(@"xuuzChat", ^{ DYLiteXuuZChatInstall(); });
     DYLRegisterFeatureInstaller(@"xuuzMedia", ^{ DYLiteXuuZMediaInstall(); });
     DYLRegisterFeatureInstaller(@"xuuzConfig", ^{ DYLiteXuuZConfigInstall(); });
+    DYLRegisterFeatureInstaller(@"dy778Merged", ^{ DY778MergedStart(); });
     @autoreleasepool {
         if (DYLiteIsHostApp()) {
             DYLiteInstallEntry();
