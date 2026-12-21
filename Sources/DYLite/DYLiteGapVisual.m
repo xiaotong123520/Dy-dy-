@@ -535,9 +535,9 @@ static void DGVScanWindow(UIWindow *win) {
         // Message list cells / chat bubbles.
         if (msgStyle && [v isKindOfClass:UITableViewCell.class] &&
             f.size.height >= 52 && f.size.height <= 110) {
-            DGVSetRadius(v.contentView, msgStyle == 1 ? 16 : 6, YES);
+            DGVSetRadius(((UITableViewCell *)v).contentView, msgStyle == 1 ? 16 : 6, YES);
             if (msgStyle == 2)
-                DGVSetTransform(v.contentView,
+                DGVSetTransform(((UITableViewCell *)v).contentView,
                     CGAffineTransformMakeScale(1, .88), YES);
         }
         if (bubble && ([cls containsString:@"bubble"] ||
