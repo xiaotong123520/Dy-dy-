@@ -1085,7 +1085,7 @@ static BOOL DYDXRestoreSnapshot(NSString *projectPath, NSString *snapName) {
     }
     NSArray *t = [self tokens:line];
     if (!t.count) return;
-    NSString *cmd = t[0].lowercaseString;
+    NSString *cmd = [(NSString *)t[0] lowercaseString];
     NSArray *args = [t subarrayWithRange:NSMakeRange(1, t.count - 1)];
     NSString *proj = DYDXCurrentProject();
     if ([cmd isEqualToString:@"help"]) {
