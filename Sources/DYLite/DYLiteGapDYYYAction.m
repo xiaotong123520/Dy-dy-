@@ -719,7 +719,7 @@ static NSString *GASpeedTitle(double rate) {
     AVPlayer *p = GAPlayer();
     if (!p) { DYLToast(@"未找到播放器"); return; }
     float cur = p.rate > 0 ? p.rate : 1.0;
-    double next = GASpeedList.firstObject.doubleValue;
+    double next = GASpeedList().firstObject.doubleValue;
     for (NSNumber *n in GASpeedList())
         if (n.doubleValue > cur + 0.01) { next = n.doubleValue; break; }
     p.rate = (float)next;
