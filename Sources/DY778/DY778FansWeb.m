@@ -9,3 +9,8 @@ BOOL DY778FansWebConnected(void) { return NO; }
 }
 - (void)cancel {}
 @end
+// Signature generation removed in merged build; live-analysis web requests
+// fail honestly with "请求签名暂不可用" instead of forging a_bogus.
+NSString *DY778WebQuerySignature(NSString *query, NSString *userAgent) {
+    (void)query; (void)userAgent; return nil;
+}
