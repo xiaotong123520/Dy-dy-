@@ -1,5 +1,4 @@
 // 项目许可见 LICENSE，第三方声明见 NOTICE。
-#import "DYFollowAuth.h"
 #import "DY778FansCheckin.h"
 #import "DY778DrawReminder.h"
 #import "DY778Enhancements.h"
@@ -101,9 +100,10 @@ typedef NS_ENUM(NSUInteger, DY778ModuleIndex) {
     DY778ModuleSeatAudience,
     DY778ModuleAIComment,
 };
+static void DY778MergedNoopInstaller(void) {}
 static DY778ModuleInstaller const DY778ModuleInstallers[] = {
     DY778InstallCoreHooks,
-    DY778InstallSettingsHook,
+    DY778MergedNoopInstaller, // single DYLite entry; DY778 pages via bridge
     DY778InstallFeedPresentationHooks,
     DY778InstallPlaybackHooks,
     DY778InstallDefaultPlaybackHooks,
@@ -167,8 +167,9 @@ static BOOL DY778AnyPreferenceEnabled(NSArray<NSString *> *keys) {
     return NO;
 }
 static BOOL DY778ModuleShouldInstall(DY778ModuleIndex module) {
-    // DYNext follow authorization: unauthorized locks every feature module.
-    if (![DYFollowAuth isAuthorized]) return NO;
+    // Merged build policy: no auto-grab lucky bags/red packets, no auto-like.
+    if (module == DY778ModuleLuckyBag || module == DY778ModuleLiveLike ||
+        module == DY778ModuleRedEnvelope || module == DY778ModuleSuperLucky) return NO;
     switch (module) {
         case DY778ModuleCore:
         case DY778ModuleSettings:
@@ -205,7 +206,7 @@ static BOOL DY778ModuleShouldInstall(DY778ModuleIndex module) {
         case DY778ModuleLiveTools:
             return YES;
         case DY778ModuleLiveIdentity:
-            return DY778AnyPreferenceEnabled(@[@"liveTools.stealth", @"liveTools.identityButton", @"liveTools.cardIdentity", @"lamp.autoRenew"]);
+            return DY778AnyPreferenceEnabled(@[@"liveTools.stealth", @"liveTools.identityButton", @"liveTools.cardIdentity"]);
         case DY778ModuleRedEnvelope:
             return DY778AnyPreferenceEnabled(@[@"redEnvelope.enabled", @"redEnvelope.autoClaim"]);
         case DY778ModuleSuperLucky:
@@ -349,7 +350,9 @@ static void DY778ScheduleModuleInstall(void) {
         DY778InstallModules();
     });
 }
-__attribute__((constructor)) static void DY778Start(void) {
+void DY778MergedStart(void) {
+    static dispatch_once_t mergedOnce;
+    dispatch_once(&mergedOnce, ^{
     @autoreleasepool {
         NSBundle *bundle = NSBundle.mainBundle;
         if ([bundle.bundlePath.pathExtension isEqualToString:@"appex"] ||
@@ -398,4 +401,5 @@ __attribute__((constructor)) static void DY778Start(void) {
             });
         });
     }
+    });
 }
