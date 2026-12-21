@@ -266,7 +266,7 @@ static void SetInputText(UIView *input, NSString *text) {
         ((UITextField *)input).text = text;
     else if ([input isKindOfClass:[UITextView class]])
         ((UITextView *)input).text = text;
-    [input sendActionsForControlEvents:UIControlEventEditingChanged];
+    [(UIControl *)input sendActionsForControlEvents:UIControlEventEditingChanged];
 }
 static void Toast(NSString *msg) {
     if (!msg.length) return;
