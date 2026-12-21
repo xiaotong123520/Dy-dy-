@@ -912,7 +912,6 @@ static void GWParseClipboard(void) {
                                  action:@selector(dismissSelf)];
     // 长按保存：用上下文菜单（iOS 13+）。
     __weak DYLiteGapWtrwxParseVC *weakVC = vc;
-    vc.tableView.contextMenuInteractionEnabled = YES;
     (void)weakVC;
     UINavigationController *nav =
         [[UINavigationController alloc] initWithRootViewController:vc];
