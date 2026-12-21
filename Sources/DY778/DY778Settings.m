@@ -86,6 +86,16 @@ static NSDictionary *DY778Range(NSString *title, NSString *key, double low, doub
 static NSDictionary *DY778Section(NSString *title, NSString *footer, NSArray *rows) {
     return @{@"title": title, @"footer": footer ?: @"", @"rows": rows};
 }
+static const CGFloat DYLiteHeroHeight = 172;
+static NSArray *DYLitePickRows(NSArray *sections, NSArray *keys) {
+    NSMutableDictionary *pool = [NSMutableDictionary new];
+    for (NSDictionary *section in sections)
+        for (NSDictionary *row in section[@"rows"])
+            if ([row[@"key"] isKindOfClass:NSString.class]) pool[row[@"key"]] = row;
+    NSMutableArray *rows = [NSMutableArray new];
+    for (NSString *key in keys) { NSDictionary *row = pool[key]; if (row) [rows addObject:row]; }
+    return rows;
+}
 static BOOL DY778TimingNumberKey(NSString *key) {
     return [key hasSuffix:@".entrySeconds"] || [key hasSuffix:@".remainingSeconds"];
 }
@@ -283,6 +293,9 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
 @property(nonatomic,strong) NSURL *relayEndpoint;
 @property(nonatomic) BOOL relayLoading;
 @property(nonatomic) NSUInteger relayRequest;
+@property(nonatomic, weak) UIImageView *heroAvatar;
+@property(nonatomic, weak) UILabel *heroName;
+@property(nonatomic, weak) UILabel *heroHandle;
 @end
 @implementation DY778SettingsViewController
 - (instancetype)initWithPage:(NSString *)page {
@@ -350,6 +363,8 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(cacheStatisticsChanged:) name:DY778CacheStatisticsChangedNotification object:nil];
     if ([self.page isEqualToString:@"home"]) {
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(environmentChanged:) name:DY778RadarStoreChanged object:nil];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(updateHero) name:DY778AccountScopeChangedNotification object:nil];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(updateHero) name:UIApplicationDidBecomeActiveNotification object:nil];
     }
     if ([self.page isEqualToString:@"cache"]) {
         self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemRefresh target:self action:@selector(refreshCacheUsage)];
@@ -452,7 +467,7 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
     NSString *key = notification.userInfo[@"key"];
     BOOL theme = !key.length || [key isEqualToString:@"appearance"] || [key isEqualToString:@"accent"];
     BOOL preview = [key hasPrefix:@"time."] || [key hasPrefix:@"edit."] || [@[@"recall.enabled", @"recall.badge", @"recall.badgeText", @"recall.position", @"recall.tintBubble", @"recall.plainBubbleOnSkin", @"recall.bubbleColor"] containsObject:key];
-    BOOL relevant = theme || [self.page isEqualToString:@"home"] || [self.page isEqualToString:@"about"] ||
+    BOOL relevant = theme || [self.page isEqualToString:@"home"] || [self.page hasPrefix:@"group."] || [self.page isEqualToString:@"about"] ||
         ([self.page isEqual:@"aiComment.models"] && [key hasPrefix:@"aiComment."]) ||
         ([self.page isEqual:@"aiComment.toolbar"] && [key hasPrefix:@"aiComment.toolbar"]) ||
         ([self.page isEqualToString:@"livePoints"] && [key isEqual:@"livePoints.enabled"]) ||
@@ -662,9 +677,8 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
         DY778Section(@"",@"",@[DY778Row(@"恢复默认排列",@"",@"action",@"aiComment.toolbarReset",@"arrow.uturn.backward")])];
 }
 - (void)buildSections {
-    if ([self.page isEqualToString:@"home"]) {
-        self.title = @"DYNext";
-        self.sections = @[
+    if ([self.page isEqualToString:@"home"] || [self.page hasPrefix:@"group."]) {
+        NSArray *allSections = @[
             DY778Section(@"消息", @"", @[
                 DY778Row(@"消息留存", @"防撤回、会话记录与作品预览", @"nav", @"recall", @"tray.full.fill"),
                 DY778Row(@"编辑历史", @"消息原文、编辑版本与提醒", @"nav", @"edit", @"pencil.circle"),
@@ -709,9 +723,43 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
                 DY778Row(@"Toast 提示中心", @"总开关与各功能提示，默认全部开启", @"nav", @"toast.preferences", @"text.bubble")]),
             DY778Section(@"备份与还原", DY778BackupStatus(), @[
                 DY778Row(@"一键备份", @"完整配置、特别关心及本地记录 · 导出 ZIP", @"action", @"backup.export", @"square.and.arrow.up"),
-                DY778Row(@"一键还原", @"选择 DYNext 备份 · 校验后下次启动应用", @"action", @"backup.import", @"square.and.arrow.down"),
+                DY778Row(@"一键还原", @"选择 DY778 备份 · 校验后下次启动应用", @"action", @"backup.import", @"square.and.arrow.down"),
                 DY778Row(@"一键清空", @"二次确认 · 不重置非互关次数限制", @"danger", @"backup.clear", @"trash")])
         ];
+        if ([self.page isEqualToString:@"group.visual"]) {
+            self.title = @"视觉与美化";
+            self.sections = @[DY778Section(@"界面与外观", @"设置即时生效", DYLitePickRows(allSections, @[@"appearance", @"playbackScale", @"displayStats"]))];
+        } else if ([self.page isEqualToString:@"group.messages"]) {
+            self.title = @"消息";
+            self.sections = @[DY778Section(@"消息", @"", DYLitePickRows(allSections, @[@"recall", @"edit", @"radar", @"spark", @"time", @"newGroupMute"]))];
+        } else if ([self.page isEqualToString:@"group.live"]) {
+            self.title = @"直播";
+            self.sections = @[
+                DY778Section(@"信息与入口", @"", DYLitePickRows(allSections, @[@"liveInfo", @"liveAnalysis", @"liveIdentity", @"liveEntries", @"livePK", @"seatAudience"])),
+                DY778Section(@"自动助手", @"灯牌续灯、红包、福袋入团等选项可能消耗钻石，默认关闭，实际扣费以抖音账单为准。", DYLitePickRows(allSections, @[@"liveLike", @"lamp", @"redEnvelope", @"lucky", @"superLucky", @"liveTools", @"fansCheckin", @"livePoints"]))];
+        } else if ([self.page isEqualToString:@"group.video"]) {
+            self.title = @"视频与互动";
+            self.sections = @[
+                DY778Section(@"作品与分享", @"", DYLitePickRows(allSections, @[@"shareParser"])),
+                DY778Section(@"播放", @"", DYLitePickRows(allSections, @[@"playback", @"recording", @"autoPlay", @"experimental"])),
+                DY778Section(@"评论与互动", @"", DYLitePickRows(allSections, @[@"comments", @"confirm", @"fans", @"profilePrivacy"]))];
+        } else if ([self.page isEqualToString:@"group.tools"]) {
+            self.title = @"工具";
+            self.sections = @[
+                DY778Section(@"工具", @"设置即时生效", DYLitePickRows(allSections, @[@"accountSwitch", @"listClear", @"cache", @"quickSettings.preferences", @"toast.preferences"])),
+                allSections.lastObject];
+        } else {
+            self.title = @"DYLite";
+            self.sections = @[
+                DY778Section(@"功能", @"", @[
+                    DY778Row(@"视觉与美化", @"外观、播放界面比例、数字自定义", @"nav", @"group.visual", @"paintpalette.fill"),
+                    DY778Row(@"消息", @"消息留存、编辑历史、时间标签等", @"nav", @"group.messages", @"tray.full.fill"),
+                    DY778Row(@"直播", @"直播信息、数据与自动助手", @"nav", @"group.live", @"person.2.wave.2"),
+                    DY778Row(@"视频与互动", @"作品解析、播放、评论与操作确认", @"nav", @"group.video", @"play.rectangle.fill"),
+                    DY778Row(@"工具", @"账号切换、列表清理、缓存、备份与还原", @"nav", @"group.tools", @"wrench.and.screwdriver.fill")]),
+                DY778Section(@"服务", @"", @[
+                    DY778Row(@"关于插件", @"版本、使用说明与偏好管理", @"nav", @"about", @"info.circle")])];
+        }
     } else if ([self.page isEqualToString:@"fansCheckin"]) {
         self.title = @"粉丝团自动签到";
         self.fansCheckinSnapshot = DY778FansCheckinSnapshot();
@@ -1557,7 +1605,7 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
         self.title = @"关于插件";
         self.sections = @[
             DY778Section(@"版本信息", @"", @[
-                DY778Row(@"插件名称", @"DYNext", @"info", @"pluginName", @"app.badge"),
+                DY778Row(@"插件名称", @"DYLite", @"info", @"pluginName", @"app.badge"),
                 DY778Row(@"版本号", DY778Version, @"info", @"pluginVersion", @"number.circle"),
                 DY778Row(@"构建时间", DY778BuildTimeLabel(), @"info", @"buildTime", @"clock")]),
             DY778Section(@"项目与频道", @"", @[
@@ -1567,7 +1615,7 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
                 DY778Row(@"使用须知", @"个人学习使用、免费获取与版本说明", @"action", @"usageNotice", @"doc.text"),
                 DY778Row(@"更新日志", @"查看各版本的主要变化", @"nav", @"changelog", @"clock.arrow.circlepath"),
                 DY778Row(@"使用说明", @"消息留存、编辑历史与常用设置", @"action", @"help", @"book.closed")]),
-            DY778Section(@"偏好管理", @"重置仅恢复插件设置，不删除已保存的消息。", @[
+            DY778Section(@"偏好管理", @"重置仅恢复 DY778 设置，不删除已保存的消息。", @[
                 DY778Row(@"恢复默认设置", @"保留消息记录，关闭福袋自动参与", @"danger", @"reset", @"arrow.counterclockwise")])
         ];
     }
@@ -1698,13 +1746,58 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
     else dispatch_async(dispatch_get_main_queue(),select);
 }
 
+- (void)updateHero {
+    if (!self.heroName) return;
+    DY778LoadCurrentAccountAvatar(self.heroAvatar);
+    __weak typeof(self) weakSelf = self;
+    DY778GetCurrentAccountProfile(^(NSDictionary *profile) {
+        DY778SettingsViewController *strongSelf = weakSelf; if (!strongSelf) return;
+        NSString *nickname = [profile[@"nickname"] length] ? profile[@"nickname"] : profile[@"name"];
+        NSString *handle = profile[@"handle"];
+        strongSelf.heroName.text = nickname.length ? nickname : @"DYLite";
+        strongSelf.heroHandle.text = handle.length ? [@"抖音号 " stringByAppendingString:handle] : (nickname.length ? @"" : @"未获取到账号信息");
+    });
+}
 - (void)buildHeader {
     BOOL showsPreview = [@[@"time", @"recall", @"edit"] containsObject:self.page];
     BOOL about = [self.page isEqual:@"about"];
     BOOL searchable = [@[@"home", @"toast.preferences", @"liveAnalysisDisplay", @"fansCheckin", @"aiComment.models"] containsObject:self.page];
-    UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, showsPreview ? 160 : searchable ? 64 : .01)];
+    BOOL isHome = [self.page isEqual:@"home"];
+    CGFloat heroHeight = isHome ? DYLiteHeroHeight : 0;
+    UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.tableView.bounds.size.width, showsPreview ? 160 : searchable ? 64 + heroHeight : .01)];
     container.backgroundColor = DY778Background(); container.opaque = YES; container.clipsToBounds = YES;
     self.tableView.tableHeaderView = container;
+    if (isHome) {
+        UIImageView *avatar = [UIImageView new];
+        avatar.contentMode = UIViewContentModeScaleAspectFill; avatar.layer.cornerRadius = 40; avatar.clipsToBounds = YES;
+        avatar.backgroundColor = UIColor.tertiarySystemFillColor;
+        avatar.isAccessibilityElement = YES; avatar.accessibilityLabel = @"当前账号头像";
+        avatar.translatesAutoresizingMaskIntoConstraints = NO; [container addSubview:avatar];
+        UILabel *name = [UILabel new]; name.text = @"DYLite";
+        name.font = [UIFont systemFontOfSize:22 weight:UIFontWeightBold]; name.textColor = UIColor.labelColor; name.textAlignment = NSTextAlignmentCenter;
+        name.translatesAutoresizingMaskIntoConstraints = NO; [container addSubview:name];
+        UILabel *handle = [UILabel new]; handle.text = @"";
+        handle.font = [UIFont systemFontOfSize:14]; handle.textColor = UIColor.secondaryLabelColor; handle.textAlignment = NSTextAlignmentCenter;
+        handle.translatesAutoresizingMaskIntoConstraints = NO; [container addSubview:handle];
+        UILabel *info = [UILabel new]; info.text = [NSString stringWithFormat:@"%@ · 适配抖音 39.9.0", DY778Version];
+        info.font = [UIFont systemFontOfSize:13]; info.textColor = UIColor.secondaryLabelColor; info.textAlignment = NSTextAlignmentCenter;
+        info.translatesAutoresizingMaskIntoConstraints = NO; [container addSubview:info];
+        [NSLayoutConstraint activateConstraints:@[
+            [avatar.topAnchor constraintEqualToAnchor:container.topAnchor constant:8],
+            [avatar.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
+            [avatar.widthAnchor constraintEqualToConstant:80], [avatar.heightAnchor constraintEqualToConstant:80],
+            [name.topAnchor constraintEqualToAnchor:avatar.bottomAnchor constant:8],
+            [name.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:20],
+            [name.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-20],
+            [handle.topAnchor constraintEqualToAnchor:name.bottomAnchor constant:2],
+            [handle.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:20],
+            [handle.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-20],
+            [info.topAnchor constraintEqualToAnchor:handle.bottomAnchor constant:2],
+            [info.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:20],
+            [info.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-20]]];
+        self.heroAvatar = avatar; self.heroName = name; self.heroHandle = handle;
+        [self updateHero];
+    }
     if (searchable) {
         self.featureSearch=[UISearchBar new]; self.featureSearch.searchBarStyle=UISearchBarStyleMinimal;
         self.featureSearch.placeholder=[self.page isEqual:@"fansCheckin"] ? @"搜索主播昵称或 UID" : [self.page isEqual:@"home"] ? @"搜索功能，例如：撤回、福袋、点赞" : [self.page isEqual:@"liveAnalysisDisplay"] ? @"搜索显示项目，例如：会员、贡献" : @"搜索提示分类，例如：倍速、评论"; self.featureSearch.accessibilityLabel=[self.page isEqual:@"fansCheckin"] ? @"搜索主播昵称或 UID" : @"搜索DY778具体功能";
@@ -1721,7 +1814,7 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
         [NSLayoutConstraint activateConstraints:@[
             [self.featureSearch.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:8],
             [self.featureSearch.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-8],
-            [self.featureSearch.topAnchor constraintEqualToAnchor:container.topAnchor constant:6],
+            [self.featureSearch.topAnchor constraintEqualToAnchor:container.topAnchor constant:6 + heroHeight],
             [self.featureSearch.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-6]
         ]];
         [self sizeHeader]; return;
@@ -1769,7 +1862,7 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
     if (width==self.measuredHeaderWidth && [category isEqual:self.measuredHeaderCategory]) return;
     self.resizingHeader = YES;
     self.measuredHeaderWidth=width; self.measuredHeaderCategory=category;
-    CGSize fitted = self.featureSearch ? CGSizeMake(width, MAX(56, [self.featureSearch sizeThatFits:CGSizeMake(width, CGFLOAT_MAX)].height + 12)) : [header systemLayoutSizeFittingSize:CGSizeMake(width, UILayoutFittingCompressedSize.height)
+    CGSize fitted = self.featureSearch ? CGSizeMake(width, MAX(56, [self.featureSearch sizeThatFits:CGSizeMake(width, CGFLOAT_MAX)].height + 12) + ([self.page isEqual:@"home"] ? DYLiteHeroHeight : 0)) : [header systemLayoutSizeFittingSize:CGSizeMake(width, UILayoutFittingCompressedSize.height)
                        withHorizontalFittingPriority:UILayoutPriorityRequired verticalFittingPriority:UILayoutPriorityFittingSizeLevel];
     if (fabs(header.frame.size.height - fitted.height) > .5 || fabs(header.frame.size.width - width) > .5) {
         [UIView performWithoutAnimation:^{ header.frame = CGRectMake(0, 0, width, fitted.height); self.tableView.tableHeaderView = header; }];
@@ -2690,12 +2783,7 @@ static NSString *DY778CommentPreviewIssue(NSString *sample) {
     self.formatAlert.actions.lastObject.enabled = valid;
 }
 @end
-UIViewController *DY778SettingsController(void) {
-    // DYNext: single entry with DYNext's own grouped settings home.
-    Class tools = NSClassFromString(@"DYExtraTools");
-    UIViewController *home = tools ? [tools performSelector:@selector(homeViewController)] : nil;
-    return home;
-}
+UIViewController *DY778SettingsController(void) { return [[DY778SettingsViewController alloc] initWithPage:@"home"]; }
 @interface DY778CommentToolbarEditor : DY778SettingsViewController
 @end
 @implementation DY778CommentToolbarEditor
@@ -2810,7 +2898,7 @@ static id DY778SettingsSections(id owner, SEL selector) {
     if (!itemClass || !sectionClass) return value;
     id item = [itemClass new]; __weak id weakOwner = owner;
     BOOL valid = DY778Write(item, @"identifier", @"DY778.Settings");
-    valid &= DY778Write(item, @"title", @"DY778");
+    valid &= DY778Write(item, @"title", @"DYLite");
     DY778Write(item, @"detail", DY778Version);
     valid &= DY778Write(item, @"cellType", @26); valid &= DY778Write(item, @"isEnable", @YES);
     valid &= DY778Write(item, @"cellTappedBlock", ^{
@@ -2830,9 +2918,18 @@ static id DY778SettingsSections(id owner, SEL selector) {
     NSMutableArray *result = [value mutableCopy]; [result insertObject:section atIndex:0]; return DY778StorageSections(owner,result);
 }
 void DY778InstallSettingsHook(void) {
-    // DYNext port: the settings entry row is installed by DYNext's own
-    // entry module (with runtime diagnostics); tapping it presents
-    // DY778SettingsController(). Installing DY778's duplicate entry hook
-    // here would create two rows, so this is intentionally a no-op.
-    DY778RecordHook(@"设置页 · DYNext入口", YES);
+    if (!DY778OriginalSettingIconUpdate) {
+        Class cell = NSClassFromString(@"AWESettingsTableViewCell"); SEL update = NSSelectorFromString(@"updateSubviews");
+        Method method = class_getInstanceMethod(cell, update); char result[8] = {0}; if (method) method_getReturnType(method, result, sizeof(result));
+        DY778RecordHook(@"设置页 · 黑白入口图标", method && method_getNumberOfArguments(method) == 2 && result[0] == 'v' && DY778Hook(cell, update, (IMP)DY778SettingIconUpdate, (IMP *)&DY778OriginalSettingIconUpdate));
+    }
+    static BOOL installed; if (installed) return;
+    Class cls = NSClassFromString(@"AWESettingsViewModel"); SEL selector = NSSelectorFromString(@"sectionDataArray");
+    Method method = class_getInstanceMethod(cls, selector);
+    if (method) {
+        NSMethodSignature *signature = [NSMethodSignature signatureWithObjCTypes:method_getTypeEncoding(method)];
+        if (signature.numberOfArguments == 2 && signature.methodReturnType[0] == '@')
+            installed = DY778Hook(cls, selector, (IMP)DY778SettingsSections, &DY778OriginalSections);
+    }
+    DY778RecordHook(@"设置页 · DY778入口", installed);
 }
