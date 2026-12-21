@@ -748,9 +748,9 @@ static NSArray<NSDictionary *> *DYLXCatalog(void) {
     } else {
         NSMutableArray *out = [NSMutableArray array];
         for (NSDictionary *r in DYLXCatalog())
-            if ([r[@"title"].lowercaseString containsString:q] ||
-                [r[@"key"].lowercaseString containsString:q] ||
-                [r[@"group"].lowercaseString containsString:q])
+            if ([[(NSString *)r[@"title"] lowercaseString] containsString:q] ||
+                [[(NSString *)r[@"key"] lowercaseString] containsString:q] ||
+                [[(NSString *)r[@"group"] lowercaseString] containsString:q])
                 [out addObject:r];
         _shown = out;
     }
