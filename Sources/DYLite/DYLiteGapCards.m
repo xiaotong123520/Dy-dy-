@@ -206,7 +206,7 @@ static UIView *GCBuildBoard(CGFloat width, BOOL flipped) {
 
 static UIView *gBoard, *gHeader, *gMarquee, *gMusicCard, *gViz, *gDisc;
 static BOOL gBoardFlipped;
-static void GCRemoveOverlay(UIView **slot) {
+static void GCRemoveOverlay(UIView * __strong *slot) {
     [*slot removeFromSuperview]; *slot = nil;
 }
 static BOOL GCNowPlaying(void) {
@@ -225,7 +225,7 @@ static void GCRefreshOverlays(void) {
             gBoard.userInteractionEnabled = B(@"board.flip");
             if (B(@"board.flip"))
                 [gBoard addGestureRecognizer:[[UITapGestureRecognizer alloc]
-                    initWithTarget:[(id)NSClassFromString(@"DYLiteGapCardsHub") shared]
+                    initWithTarget:((id (*)(id, SEL))objc_msgSend)(NSClassFromString(@"DYLiteGapCardsHub"), @selector(shared))
                             action:@selector(boardTapped:)]];
             [win addSubview:gBoard];
         }
@@ -286,7 +286,7 @@ static void GCRefreshOverlays(void) {
             l.frame = CGRectMake(12, 8, 176, 36);
             [gMusicCard addSubview:l];
             [gMusicCard addGestureRecognizer:[[UITapGestureRecognizer alloc]
-                initWithTarget:[(id)NSClassFromString(@"DYLiteGapCardsHub") shared]
+                initWithTarget:((id (*)(id, SEL))objc_msgSend)(NSClassFromString(@"DYLiteGapCardsHub"), @selector(shared))
                         action:@selector(musicCardTapped:)]];
             [win addSubview:gMusicCard];
         }
