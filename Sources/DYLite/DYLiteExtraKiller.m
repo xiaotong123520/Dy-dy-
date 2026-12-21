@@ -356,7 +356,7 @@ static NSArray<NSNumber *> *SpeedList(void) {
 - (void)onSpeedTap:(UIButton *)b {
     NSArray<NSNumber *> *list = SpeedList();
     gSpeedIdx = (gSpeedIdx + 1) % (NSInteger)list.count;
-    double rate = list[gSpeedIdx].doubleValue;
+    double rate = [list[gSpeedIdx] doubleValue];
     gStickyRate = rate;
     AVPlayer *p = FindPlayer(AllViews(KeyWindow()));
     if (p && p.rate > 0) p.rate = rate;

@@ -512,7 +512,7 @@ void DYLiteExtraVisualInstall(void) {
     [self changed:kTabStyle];
 }
 - (void)scaleChanged:(UISegmentedControl *)seg {
-    double v = @[@0.8, @1.0, @1.2][seg.selectedSegmentIndex].doubleValue;
+    double v = [@[@0.8, @1.0, @1.2][seg.selectedSegmentIndex] doubleValue];
     DYLSetDouble(seg.accessibilityLabel, v);
     [self changed:seg.accessibilityLabel];
 }

@@ -410,12 +410,12 @@ static void DYLEIApplyTopBars(UIViewController *vc, UIWindow *window) {
             if (channel && CGRectGetMinY(f) < 130 && view.superview &&
                 view.superview != vc.view) {
                 NSValue *key = [NSValue valueWithNonretainedObject:view.superview];
-                hits[key] = @(hits[key].integerValue + 1);
+                hits[key] = @([hits[key] integerValue] + 1);
             }
             return NO;
         });
         for (NSValue *key in hits)
-            if (hits[key].integerValue >= 2) {
+            if ([hits[key] integerValue] >= 2) {
                 channelBar = key.nonretainedObjectValue; break;
             }
     }
@@ -751,7 +751,7 @@ static void DYLEIApplyX(UIViewController *vc, UIWindow *window) {
             NSUInteger idx = kind ? [order indexOfObject:kind] : NSNotFound;
             NSNumber *orig = objc_getAssociatedObject(v, &kAssocCenter);
             if (idx == NSNotFound || idx >= slots.count || !orig) continue;
-            CGFloat dx = slots[idx].doubleValue - orig.doubleValue;
+            CGFloat dx = [slots[idx] doubleValue] - orig.doubleValue;
             v.transform = CGAffineTransformConcat(
                 CGAffineTransformMakeScale(scale, scale),
                 CGAffineTransformMakeTranslation(dx, 0));
@@ -942,10 +942,10 @@ void DYLiteExtraInsInstall(void) {
     return nil;
 }
 - (double)valueForSegKey:(NSString *)key index:(NSInteger)i {
-    if ([key isEqualToString:kRingWidth]) return @[@2, @3, @4.5][i].doubleValue;
-    if ([key isEqualToString:kXInset]) return @[@8, @14, @24][i].doubleValue;
-    if ([key isEqualToString:kXScale]) return @[@0.85, @1, @1.15][i].doubleValue;
-    if ([key isEqualToString:kXOffset]) return @[@-16, @0, @16][i].doubleValue;
+    if ([key isEqualToString:kRingWidth]) return [@[@2, @3, @4.5][i] doubleValue];
+    if ([key isEqualToString:kXInset]) return [@[@8, @14, @24][i] doubleValue];
+    if ([key isEqualToString:kXScale]) return [@[@0.85, @1, @1.15][i] doubleValue];
+    if ([key isEqualToString:kXOffset]) return [@[@-16, @0, @16][i] doubleValue];
     return i;
 }
 - (NSInteger)indexForSegKey:(NSString *)key {

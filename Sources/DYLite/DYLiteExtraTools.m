@@ -1117,7 +1117,7 @@ static void DYLXAIHistoryAdd(NSString *draft) {
 }
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tv { return 3; }
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s {
-    return @[@3, @3, @2][s].integerValue;
+    return [@[@3, @3, @2][s] integerValue];
 }
 - (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s {
     return @[@"我的账号", @"隐私自查（宿主内手动设置）", @"说明"][s];
