@@ -40,6 +40,18 @@
 #import "DYLiteExtraLive.h"
 #import "DYLiteExtraSocial.h"
 #import "DYLiteExtraPlayback.h"
+#import "DYLiteGapWtrwx.h"
+#import "DYLiteGapVisual.h"
+#import "DYLiteGapVexCove.h"
+#import "DYLiteGapSocial.h"
+#import "DYLiteGapPlayback.h"
+#import "DYLiteGapMedia.h"
+#import "DYLiteGapLive.h"
+#import "DYLiteGapKiller.h"
+#import "DYLiteGapDylix.h"
+#import "DYLiteGapDYYYHide.h"
+#import "DYLiteGapDYYYAction.h"
+#import "DYLiteGapCards.h"
 
 static NSString * const kDYLSettingsIdentifier = @"DYLite.Settings";
 static const NSInteger kDYLSettingsCellType = 26;
@@ -670,6 +682,18 @@ static void DYLiteInstallEntry(void) {
     DYLRegisterFeatureInstaller(@"extraLive", ^{ DYLiteExtraLiveInstall(); });
     DYLRegisterFeatureInstaller(@"extraSocial", ^{ DYLiteExtraSocialInstall(); });
     DYLRegisterFeatureInstaller(@"extraPlayback", ^{ DYLiteExtraPlaybackInstall(); });
+    DYLRegisterFeatureInstaller(@"gapWtrwx", ^{ DYLiteGapWtrwxInstall(); });
+    DYLRegisterFeatureInstaller(@"gapVisual", ^{ DYLiteGapVisualInstall(); });
+    DYLRegisterFeatureInstaller(@"gapVexCove", ^{ DYLiteGapVexCoveInstall(); });
+    DYLRegisterFeatureInstaller(@"gapSocial", ^{ DYLiteGapSocialInstall(); });
+    DYLRegisterFeatureInstaller(@"gapPlayback", ^{ DYLiteGapPlaybackInstall(); });
+    DYLRegisterFeatureInstaller(@"gapMedia", ^{ DYLiteGapMediaInstall(); });
+    DYLRegisterFeatureInstaller(@"gapLive", ^{ DYLiteGapLiveInstall(); });
+    DYLRegisterFeatureInstaller(@"gapKiller", ^{ DYLiteGapKillerInstall(); });
+    DYLRegisterFeatureInstaller(@"gapDylix", ^{ DYLiteGapDylixInstall(); });
+    DYLRegisterFeatureInstaller(@"gapDYYYHide", ^{ DYLiteGapDYYYHideInstall(); });
+    DYLRegisterFeatureInstaller(@"gapDYYYAction", ^{ DYLiteGapDYYYActionInstall(); });
+    DYLRegisterFeatureInstaller(@"gapCards", ^{ DYLiteGapCardsInstall(); });
     @autoreleasepool {
         if (DYLiteIsHostApp()) {
             DYLiteInstallEntry();

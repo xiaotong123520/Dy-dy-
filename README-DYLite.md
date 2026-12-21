@@ -15,3 +15,7 @@
 
 ## 注意
 抖音类名随版本变化，个别功能可能失效；修改客户端违反抖音用户协议，有封号风险，自己的号谨慎用。
+
+
+## 致谢
+功能对照参考（自写实现，未复制代码）：DY778 (MIT, JiJiang778)、DYYY (MIT, huami1314 / Wtrwx / VexCove)、DYKiller (MIT, HierarchThurs)、Dylix-iOS (GPL-3.0, yangokok886，仅功能对照 clean-room)。

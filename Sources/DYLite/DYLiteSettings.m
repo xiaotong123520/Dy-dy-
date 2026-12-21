@@ -6,6 +6,16 @@
 #import "DYLiteSettings.h"
 #import "DYLiteCore.h"
 #import "DYLiteAuth.h"
+#import "DYLiteServices.h"
+#import "DYLiteGapCards.h"
+#import "DYLiteGapDYYYAction.h"
+#import "DYLiteGapDYYYHide.h"
+#import "DYLiteGapDylix.h"
+#import "DYLiteGapKiller.h"
+#import "DYLiteGapMedia.h"
+#import "DYLiteGapVexCove.h"
+#import "DYLiteGapVisual.h"
+#import "DYLiteGapWtrwx.h"
 
 #pragma mark - Models
 
@@ -13,6 +23,7 @@ typedef NS_ENUM(NSInteger, DYLiteItemKind) {
     DYLiteItemKindSwitch,
     DYLiteItemKindSlider,
     DYLiteItemKindText,
+    DYLiteItemKindAction,
 };
 
 @interface DYLiteItem : NSObject
@@ -23,11 +34,13 @@ typedef NS_ENUM(NSInteger, DYLiteItemKind) {
 @property (nonatomic, assign) double defaultDouble;
 @property (nonatomic, assign) double minimumValue;
 @property (nonatomic, assign) double maximumValue;
+@property (nonatomic, copy) void (^action)(void);
 + (instancetype)switchItemWithKey:(NSString *)key title:(NSString *)title;
 + (instancetype)switchItemWithKey:(NSString *)key title:(NSString *)title defaultValue:(BOOL)defaultValue;
 + (instancetype)sliderItemWithKey:(NSString *)key title:(NSString *)title
                               min:(double)min max:(double)max defaultValue:(double)defaultValue;
 + (instancetype)textItemWithKey:(NSString *)key title:(NSString *)title;
++ (instancetype)actionItemWithTitle:(NSString *)title action:(void (^)(void))action;
 @end
 
 @implementation DYLiteItem
@@ -58,6 +71,13 @@ typedef NS_ENUM(NSInteger, DYLiteItemKind) {
     item.key = key;
     item.title = title;
     item.kind = DYLiteItemKindText;
+    return item;
+}
++ (instancetype)actionItemWithTitle:(NSString *)title action:(void (^)(void))action {
+    DYLiteItem *item = [[self alloc] init];
+    item.title = title;
+    item.kind = DYLiteItemKindAction;
+    item.action = action;
     return item;
 }
 @end
@@ -477,6 +497,90 @@ static NSArray<DYLiteGroup *> *DYLiteAllGroups(void) {
                 [DYLiteItem textItemWithKey:@"extra.ins.heroDouyinID" title:@"设置页 Hero 抖音号"],  // 面板预览
                 [DYLiteItem textItemWithKey:@"extra.ins.heroBio" title:@"设置页 Hero 简介"],  // 面板预览
             ]],
+            [DYLiteGroup groupWithTitle:@"全部功能补齐"
+                               subtitle:@"DY778/DYYY/DYKiller/DYins/Wtrwx/VexCove/Dylix 对照补齐面板"
+                             symbolName:@"square.grid.2x2"
+                                  items:@[
+                [DYLiteItem actionItemWithTitle:@"补齐·卡片工具音乐" action:^{ DYLiteGapCardsPresentPanel(); }],
+                [DYLiteItem actionItemWithTitle:@"补齐·DYYY交互手势" action:^{ DYLiteGapDYYYActionPresentPanel(); }],
+                [DYLiteItem actionItemWithTitle:@"补齐·DYYY界面隐藏" action:^{ DYLiteGapDYYYHidePresentPanel(); }],
+                [DYLiteItem actionItemWithTitle:@"补齐·Dylix工作台" action:^{ DYLiteGapDylixPresentPanel(); }],
+                [DYLiteItem actionItemWithTitle:@"补齐·DYKiller" action:^{ DYLiteGapKillerPresentPanel(); }],
+                [DYLiteItem actionItemWithTitle:@"补齐·下载媒体" action:^{ DYLiteGapMediaPresentPanel(); }],
+                [DYLiteItem actionItemWithTitle:@"补齐·VexCove DYYY" action:^{ DYLiteGapVexCovePresentPanel(); }],
+                [DYLiteItem actionItemWithTitle:@"补齐·视觉皮肤" action:^{ DYLiteGapVisualPresentPanel(); }],
+                [DYLiteItem actionItemWithTitle:@"补齐·Wtrwx DYYY" action:^{ DYLiteGapWtrwxPresentPanel(); }],
+                [DYLiteItem actionItemWithTitle:@"插件服务·备份反馈更新" action:^{ DYLiteServicesPresentMenu(); }],
+                [DYLiteItem switchItemWithKey:@"tool.autoplay" title:@"自动连播"],
+                [DYLiteItem switchItemWithKey:@"tool.background" title:@"后台播放"],
+                [DYLiteItem switchItemWithKey:@"tool.parser" title:@"自定义解析"],
+                [DYLiteItem textItemWithKey:@"tool.parserURL" title:@"解析接口模板"],
+                [DYLiteItem switchItemWithKey:@"comment.sort" title:@"评论排序"],
+                [DYLiteItem switchItemWithKey:@"comment.blur" title:@"评论模糊"],
+                [DYLiteItem textItemWithKey:@"chat.sparkTargets" title:@"续火花名单"],
+                [DYLiteItem textItemWithKey:@"chat.sparkText" title:@"续火花文案"],
+                [DYLiteItem switchItemWithKey:@"live.danmaku" title:@"直播弹幕样式"],
+                [DYLiteItem switchItemWithKey:@"live.hideGift" title:@"隐藏直播礼物"],
+                [DYLiteItem switchItemWithKey:@"live.sleep" title:@"直播睡眠定时"],
+                [DYLiteItem switchItemWithKey:@"visual.bubbleWall" title:@"气泡墙"],
+                [DYLiteItem textItemWithKey:@"service.baseURL" title:@"服务接口地址"],
+                [DYLiteItem textItemWithKey:@"tool.music.server" title:@"音乐接口地址"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.adChapterTyped" title:@"补齐播放·adChapterTyped"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.autoMaster" title:@"补齐播放·autoMaster"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.autoProfile" title:@"补齐播放·autoProfile"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.autoRecommend" title:@"补齐播放·autoRecommend"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.autoSearch" title:@"补齐播放·autoSearch"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.backgroundMixScoped" title:@"补齐播放·backgroundMixScoped"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.blockViewHistory" title:@"补齐播放·blockViewHistory"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.blockVisitor" title:@"补齐播放·blockVisitor"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.defaultRateOn" title:@"补齐播放·defaultRateOn"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.fullscreenExtend" title:@"补齐播放·fullscreenExtend"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.hideNowPlayingStrict" title:@"补齐播放·hideNowPlayingStrict"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.lowLikes" title:@"补齐播放·lowLikes"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.noAutoLiveStrict" title:@"补齐播放·noAutoLiveStrict"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.pauseAtEnd" title:@"补齐播放·pauseAtEnd"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.pinchLockHold" title:@"补齐播放·pinchLockHold"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.pullRefreshOff" title:@"补齐播放·pullRefreshOff"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.seenPerAccount" title:@"补齐播放·seenPerAccount"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.seenReset" title:@"补齐播放·seenReset"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.singleColumnForce" title:@"补齐播放·singleColumnForce"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.swipeOn" title:@"补齐播放·swipeOn"],
+                [DYLiteItem switchItemWithKey:@"gap.playback.tagKeepExpand" title:@"补齐播放·tagKeepExpand"],
+                [DYLiteItem switchItemWithKey:@"gap.live.cardInfo" title:@"补齐直播·cardInfo"],
+                [DYLiteItem switchItemWithKey:@"gap.live.audienceTrend" title:@"补齐直播·audienceTrend"],
+                [DYLiteItem switchItemWithKey:@"gap.live.giftTally" title:@"补齐直播·giftTally"],
+                [DYLiteItem switchItemWithKey:@"gap.live.pkDiff" title:@"补齐直播·pkDiff"],
+                [DYLiteItem switchItemWithKey:@"gap.live.seatCounts" title:@"补齐直播·seatCounts"],
+                [DYLiteItem switchItemWithKey:@"gap.live.bagFilter" title:@"补齐直播·bagFilter"],
+                [DYLiteItem switchItemWithKey:@"gap.live.bagResult" title:@"补齐直播·bagResult"],
+                [DYLiteItem switchItemWithKey:@"gap.live.drawSchedule" title:@"补齐直播·drawSchedule"],
+                [DYLiteItem switchItemWithKey:@"gap.live.likeCounter" title:@"补齐直播·likeCounter"],
+                [DYLiteItem switchItemWithKey:@"gap.live.lightboard" title:@"补齐直播·lightboard"],
+                [DYLiteItem switchItemWithKey:@"gap.live.pointsChecklist" title:@"补齐直播·pointsChecklist"],
+                [DYLiteItem switchItemWithKey:@"gap.live.fansRoster" title:@"补齐直播·fansRoster"],
+                [DYLiteItem switchItemWithKey:@"gap.live.fansLevelLog" title:@"补齐直播·fansLevelLog"],
+                [DYLiteItem switchItemWithKey:@"gap.live.libraryLog" title:@"补齐直播·libraryLog"],
+                [DYLiteItem switchItemWithKey:@"gap.live.entryDim" title:@"补齐直播·entryDim"],
+                [DYLiteItem switchItemWithKey:@"gap.live.panel" title:@"补齐直播·panel"],
+                [DYLiteItem switchItemWithKey:@"gap.live.danmakuPresets" title:@"补齐直播·danmakuPresets"],
+                [DYLiteItem switchItemWithKey:@"gap.live.batchPlan" title:@"补齐直播·batchPlan"],
+                [DYLiteItem switchItemWithKey:@"gap.live.presets" title:@"补齐直播·presets"],
+                [DYLiteItem switchItemWithKey:@"gap.live.roomReturn" title:@"补齐直播·roomReturn"],
+                [DYLiteItem switchItemWithKey:@"gap.social.comment.sortModes" title:@"补齐社交·comment.sortModes"],
+                [DYLiteItem switchItemWithKey:@"gap.social.comment.bluePresets" title:@"补齐社交·comment.bluePresets"],
+                [DYLiteItem switchItemWithKey:@"gap.social.comment.toolbar" title:@"补齐社交·comment.toolbar"],
+                [DYLiteItem switchItemWithKey:@"gap.social.comment.visibilityCheck" title:@"补齐社交·comment.visibilityCheck"],
+                [DYLiteItem switchItemWithKey:@"gap.social.comment.aiKeyEntry" title:@"补齐社交·comment.aiKeyEntry"],
+                [DYLiteItem switchItemWithKey:@"gap.social.comment.aiModels" title:@"补齐社交·comment.aiModels"],
+                [DYLiteItem switchItemWithKey:@"gap.social.chat.retentionScope" title:@"补齐社交·chat.retentionScope"],
+                [DYLiteItem switchItemWithKey:@"gap.social.chat.archiveSearch" title:@"补齐社交·chat.archiveSearch"],
+                [DYLiteItem switchItemWithKey:@"gap.social.chat.editNotify" title:@"补齐社交·chat.editNotify"],
+                [DYLiteItem switchItemWithKey:@"gap.social.chat.sparkCustom" title:@"补齐社交·chat.sparkCustom"],
+                [DYLiteItem switchItemWithKey:@"gap.social.chat.timeStyle" title:@"补齐社交·chat.timeStyle"],
+                [DYLiteItem switchItemWithKey:@"gap.social.chat.foldedOwner" title:@"补齐社交·chat.foldedOwner"],
+                [DYLiteItem switchItemWithKey:@"gap.social.social.specialWatch" title:@"补齐社交·social.specialWatch"],
+                [DYLiteItem switchItemWithKey:@"gap.social.social.confirmCollect" title:@"补齐社交·social.confirmCollect"],
+            ]],
         ];
     });
     return groups;
@@ -652,6 +756,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
         case DYLiteItemKindSlider: return 82.0;
         case DYLiteItemKindText: return 58.0;
         case DYLiteItemKindSwitch: return 54.0;
+        case DYLiteItemKindAction: return 54.0;
     }
     return 54.0;
 }
@@ -681,6 +786,12 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
         }
         case DYLiteItemKindText: {
             [self configureTextCell:cell item:item];
+            break;
+        }
+        case DYLiteItemKindAction: {
+            cell.textLabel.text = item.title;
+            cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+            cell.selectionStyle = UITableViewCellSelectionStyleDefault;
             break;
         }
     }
@@ -835,6 +946,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
     DYLiteItem *item = self.group.items[(NSUInteger)indexPath.row];
+    if (item.kind == DYLiteItemKindAction) { if (item.action) item.action(); return; }
     if (item.kind == DYLiteItemKindText) {
         UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
         for (UIView *subview in cell.contentView.subviews) {
