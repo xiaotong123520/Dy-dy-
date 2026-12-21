@@ -2,6 +2,7 @@
 #import "DYLiteGapLive.h"
 #import "DYLiteCore.h"
 #import <UIKit/UIKit.h>
+#import <math.h> // fabs
 
 static const NSInteger kDGLTag = 0x44474C31; // "DGL1"
 

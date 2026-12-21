@@ -54,9 +54,9 @@ static NSString *const kHostRecall     = @"chat.recallArchive";
 static const NSInteger kTagButton = 773001;
 static const NSInteger kTagTime   = 773002;
 static const NSInteger kTagToast  = 773003;
-static const void *kAssocOrigText = &kAssocOrigText;
-static const void *kAssocHidden   = &kAssocHidden;
-static const void *kAssocBtnKind  = &kAssocBtnKind;
+static char kAssocOrigText;
+static char kAssocHidden;
+static char kAssocBtnKind;
 
 #pragma mark - Config helpers
 
@@ -324,6 +324,39 @@ static void PresentAlert(NSString *title, NSString *message) {
 - (void)install;
 - (void)scan;
 - (void)notePostedText:(NSString *)text;
+// Declared up front so no call site relies on a later definition in
+// the same @implementation (selector visibility / return types).
+- (BOOL)anyOn;
+- (NSString *)context;
+- (void)ensureButtons:(NSArray<NSString *> *)kinds;
+- (void)buttonTapped:(UIButton *)sender;
+- (void)restoreMarks;
+- (void)restoreHidden:(NSArray<UIView *> *)views;
+- (void)restoreSpark:(NSArray<UIView *> *)views;
+- (double)numberIn:(NSString *)text near:(NSArray<NSString *> *)marks;
+- (double)ageScore:(NSArray<NSString *> *)labels model:(id)model;
+- (void)showSortMenu;
+- (void)showSorted:(NSInteger)mode title:(NSString *)title;
+- (NSArray<NSArray<NSString *> *> *)symbolPairs;
+- (NSString *)validatePairs:(NSArray<NSArray<NSString *> *> *)pairs;
+- (NSString *)applyBlue:(NSString *)text
+                   pair:(NSArray<NSString *> *)pair
+                pattern:(NSInteger)pattern;
+- (void)showBlueMenu;
+- (void)scanToolbar:(NSArray<UIView *> *)views;
+- (void)showAIKeyMenu;
+- (void)promptAIKey;
+- (void)fetchModels;
+- (NSString *)conversationTitle;
+- (void)scanChat:(NSArray<UIView *> *)cells;
+- (void)showEditCompare;
+- (NSArray<NSDictionary *> *)archiveEntries;
+- (void)showArchiveSearch;
+- (void)showArchiveHits:(NSArray<NSDictionary *> *)hits;
+- (void)locateText:(NSString *)text;
+- (void)scanSpark:(NSArray<UIView *> *)views;
+- (void)scanFoldedOwner:(NSArray<UIView *> *)views;
+- (void)scanProfile:(NSArray<UIView *> *)views;
 @end
 
 @implementation DYLiteGapSocialManager
@@ -373,7 +406,7 @@ static void PresentAlert(NSString *title, NSString *message) {
         [NSMutableDictionary dictionary];
     for (UIView *v in w.subviews) {
         if (v.tag != kTagButton) continue;
-        NSString *kind = objc_getAssociatedObject(v, kAssocBtnKind);
+        NSString *kind = objc_getAssociatedObject(v, &kAssocBtnKind);
         if (kind) existing[kind] = (UIButton *)v;
     }
     for (NSString *kind in existing.allKeys)
@@ -386,7 +419,7 @@ static void PresentAlert(NSString *title, NSString *message) {
         if (!b) {
             b = [UIButton buttonWithType:UIButtonTypeSystem];
             b.tag = kTagButton;
-            objc_setAssociatedObject(b, kAssocBtnKind, kind,
+            objc_setAssociatedObject(b, &kAssocBtnKind, kind,
                                      OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             [b setTitle:kind forState:UIControlStateNormal];
             b.titleLabel.font = [UIFont systemFontOfSize:12
@@ -409,7 +442,7 @@ static void PresentAlert(NSString *title, NSString *message) {
     }
 }
 - (void)buttonTapped:(UIButton *)sender {
-    NSString *kind = objc_getAssociatedObject(sender, kAssocBtnKind);
+    NSString *kind = objc_getAssociatedObject(sender, &kAssocBtnKind);
     if ([kind isEqualToString:@"排序▾"]) [self showSortMenu];
     else if ([kind isEqualToString:@"蓝字"]) [self showBlueMenu];
     else if ([kind isEqualToString:@"AI键"]) [self showAIKeyMenu];
@@ -477,9 +510,9 @@ static void PresentAlert(NSString *title, NSString *message) {
 }
 - (void)restoreHidden:(NSArray<UIView *> *)views {
     for (UIView *v in views) {
-        if (objc_getAssociatedObject(v, kAssocHidden)) {
+        if (objc_getAssociatedObject(v, &kAssocHidden)) {
             v.hidden = NO;
-            objc_setAssociatedObject(v, kAssocHidden, nil,
+            objc_setAssociatedObject(v, &kAssocHidden, nil,
                                      OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
     }
@@ -487,10 +520,10 @@ static void PresentAlert(NSString *title, NSString *message) {
 - (void)restoreSpark:(NSArray<UIView *> *)views {
     for (UIView *v in views) {
         if (![v isKindOfClass:[UILabel class]]) continue;
-        NSString *orig = objc_getAssociatedObject(v, kAssocOrigText);
+        NSString *orig = objc_getAssociatedObject(v, &kAssocOrigText);
         if (orig) {
             ((UILabel *)v).text = orig;
-            objc_setAssociatedObject(v, kAssocOrigText, nil,
+            objc_setAssociatedObject(v, &kAssocOrigText, nil,
                                      OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
     }
@@ -747,7 +780,7 @@ static void PresentAlert(NSString *title, NSString *message) {
             UIView *target = v;
             if (!target.hidden) {
                 target.hidden = YES;
-                objc_setAssociatedObject(target, kAssocHidden, @YES,
+                objc_setAssociatedObject(target, &kAssocHidden, @YES,
                                          OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             }
             continue;
@@ -1246,8 +1279,8 @@ static void PresentAlert(NSString *title, NSString *message) {
         if (t.length > 16) continue;
         if (![re firstMatchInString:t options:0
                               range:NSMakeRange(0, t.length)]) continue;
-        if (!objc_getAssociatedObject(l, kAssocOrigText))
-            objc_setAssociatedObject(l, kAssocOrigText, t,
+        if (!objc_getAssociatedObject(l, &kAssocOrigText))
+            objc_setAssociatedObject(l, &kAssocOrigText, t,
                                      OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         NSMutableString *next = [NSMutableString stringWithString:@"火花"];
         if (days >= 1)
@@ -1408,14 +1441,15 @@ static void GapSendAction(id self_, SEL _cmd, SEL action, id target,
         }
     }
     if (gPrevSendAction)
-        ((void (*)(id, SEL, SEL, id, UIEvent *))gPrevSendAction)
+        ((void (*)(id, SEL, SEL, id, UIEvent *))(void *)gPrevSendAction)
             (self_, _cmd, action, target, event);
 }
 
 static IMP gPrevViewDidAppear = NULL;
 static void GapViewDidAppear(id self_, SEL _cmd, BOOL animated) {
     if (gPrevViewDidAppear)
-        ((void (*)(id, SEL, BOOL))gPrevViewDidAppear)(self_, _cmd, animated);
+        ((void (*)(id, SEL, BOOL))(void *)gPrevViewDidAppear)
+            (self_, _cmd, animated);
     dispatch_async(dispatch_get_main_queue(), ^{
         [[DYLiteGapSocialManager shared] scan];
     });
@@ -1425,9 +1459,10 @@ void DYLiteGapSocialInstall(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         gPrevSendAction = ChainHook([UIControl class],
-            @selector(sendAction:to:forEvent:), (IMP)GapSendAction);
+            @selector(sendAction:to:forEvent:),
+            (IMP)(void *)GapSendAction);
         gPrevViewDidAppear = ChainHook([UIViewController class],
-            @selector(viewDidAppear:), (IMP)GapViewDidAppear);
+            @selector(viewDidAppear:), (IMP)(void *)GapViewDidAppear);
         [[DYLiteGapSocialManager shared] install];
     });
 }

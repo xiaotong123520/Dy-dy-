@@ -587,7 +587,7 @@ static void GCZoneAction(NSString *action) {
     else if ([action isEqualToString:@"voice"]) DYLiteGapCardsPresentVoiceChanger();
     else if ([action isEqualToString:@"board"]) { SB(@"board", !B(@"board")); }
     else if ([action isEqualToString:@"music"]) {
-        void (*toggle)(void) = dlsym(RTLD_DEFAULT, "DYLiteMusicTogglePlayback");
+        void (*toggle)(void) = (void (*)(void))dlsym(RTLD_DEFAULT, "DYLiteMusicTogglePlayback");
         if (toggle) toggle(); else DYLToast(@"音乐模块未就绪");
     } else DYLToast([NSString stringWithFormat:@"未知分区动作: %@", action]);
 }
@@ -765,7 +765,7 @@ void DYLiteGapCardsInstall(void) {
 }
 - (NSString *)tableView:(UITableView *)t titleForHeaderInSection:(NSInteger)s {
     return s == 0 ? [NSString stringWithFormat:@"音调 %.0f 音分 / 速率 %.2f (gap.cards.voice.pitch/rate)",
-                     D(@"voice.pitch", 0), D(@"voice.rate", 1) ?: 1]
+                     D(@"voice.pitch", 0), D(@"voice.rate", 1) > 0 ? D(@"voice.rate", 1) : 1]
                   : @"已保存音频 (点按试听, 左滑删除)";
 }
 - (UITableViewCell *)tableView:(UITableView *)t cellForRowAtIndexPath:(NSIndexPath *)ip {
@@ -908,13 +908,13 @@ static void GCToolboxRun(NSString *tid) {
     else if ([tid isEqualToString:@"board"]) { SB(@"board", !B(@"board")); DYLToast(B(@"board") ? @"看板开 (消息页显示)" : @"看板关"); }
     else if ([tid isEqualToString:@"touch"]) { SB(@"touchViz", !B(@"touchViz")); DYLToast(B(@"touchViz") ? @"触摸可视开" : @"触摸可视关"); }
     else if ([tid isEqualToString:@"music"]) {
-        void (*present)(void) = dlsym(RTLD_DEFAULT, "DYLiteMusicPresent");
+        void (*present)(void) = (void (*)(void))dlsym(RTLD_DEFAULT, "DYLiteMusicPresent");
         if (present) present(); else DYLToast(@"音乐模块未就绪");
     } else if ([tid isEqualToString:@"cache"]) {
-        void (*present)(void) = dlsym(RTLD_DEFAULT, "DYLiteExtraToolsPresentCache");
+        void (*present)(void) = (void (*)(void))dlsym(RTLD_DEFAULT, "DYLiteExtraToolsPresentCache");
         if (present) present(); else DYLToast(@"缓存模块未就绪");
     } else if ([tid isEqualToString:@"backup"]) {
-        void (*present)(void) = dlsym(RTLD_DEFAULT, "DYLiteExtraToolsPresentBackup");
+        void (*present)(void) = (void (*)(void))dlsym(RTLD_DEFAULT, "DYLiteExtraToolsPresentBackup");
         if (present) present(); else DYLToast(@"备份模块未就绪");
     }
 }

@@ -244,7 +244,7 @@ static AVPlayer *FindPlayer(NSArray<UIView *> *views) {
 #pragma mark - 悬浮层（发布时间 / 进度时长 / 倍速按钮）
 
 static UILabel *OverlayLabel(UIWindow *win, NSInteger tag, CGRect frame) {
-    UILabel *l = [win viewWithTag:tag];
+    UILabel *l = (UILabel *)[win viewWithTag:tag];
     if (!l) {
         l = [[UILabel alloc] initWithFrame:frame];
         l.tag = tag;
@@ -376,7 +376,7 @@ static NSArray<NSNumber *> *SpeedList(void) {
 static void UpdateOverlays(UIWindow *win, NSArray<UIView *> *views) {
     CGFloat W = win.bounds.size.width, H = win.bounds.size.height;
     // 发布时间/地区
-    UILabel *pub = [win viewWithTag:0x4B494C02];
+    UILabel *pub = (UILabel *)[win viewWithTag:0x4B494C02];
     NSString *pt = On(@"publishInfo") ? PublishText() : nil;
     if (pt) {
         pub = OverlayLabel(win, 0x4B494C02, CGRectMake(12, H - 190, 220, 24));
@@ -385,7 +385,7 @@ static void UpdateOverlays(UIWindow *win, NSArray<UIView *> *views) {
         pub.text = pt;
     } else [pub removeFromSuperview];
     // 进度时长
-    UILabel *tm = [win viewWithTag:0x4B494C03];
+    UILabel *tm = (UILabel *)[win viewWithTag:0x4B494C03];
     AVPlayer *player = FindPlayer(views);
     NSString *tt = On(@"progressTime") ? TimeText(player) : nil;
     if (tt) {
@@ -394,7 +394,7 @@ static void UpdateOverlays(UIWindow *win, NSArray<UIView *> *views) {
         tm.text = tt;
     } else [tm removeFromSuperview];
     // 倍速悬浮按钮
-    UIButton *btn = [win viewWithTag:0x4B494C04];
+    UIButton *btn = (UIButton *)[win viewWithTag:0x4B494C04];
     if (On(@"speedFloat")) {
         if (!btn) {
             btn = [UIButton buttonWithType:UIButtonTypeSystem];

@@ -1,46 +1,21 @@
-# DYNext
+# DYLite 1.0
 
-独立开发的 iOS 越狱版抖音 Tweak，采用 Objective-C / Logos / Theos。GitHub 仓库：`xiaotong123520/Dy-dy-`。
+自己写的抖音增强插件（自签注入 dylib，iOS 14+）。功能清单参考开源项目 DY778（MIT，https://github.com/jijiang2333/DY778），代码与 UI 均为自写，未复制其源码文件，致谢开源。
 
-> **当前状态：0.4.1 开发版。** 已加入全局强调色、导航栏/底栏系统材质外观、实验性评论复制清理、本地卡片显示过滤、设置 JSON 备份/恢复，以及基础隐私边界。尚未完成真机兼容性验证，不是 DYIns / DYKiller / DYYY / Huami 的完整替代品。
+## 功能
+- 视觉与美化：DySkin 装扮/壁纸/分享码、液态玻璃、Ins 样式、X 样式、环绕收纳、隐藏按钮、界面透明度、气泡墙
+- 工具与下载：无水印下载/封面/音乐、倍速、进度条常显、两指双击清屏、在线音乐、直播录制、自定义解析
+- 净化与过滤：广告/直播/图文/关键词过滤
+- 评论聊天：评论复制/精确时间、防撤回、自动续火花（默认关）、特别关注、批量清理计划
+- 直播：福袋/红包提醒（不自动抢）、睡眠定时、弹幕样式、隐藏礼物/排行
+- 插件与服务：关注作者授权、配置备份、反馈建议、更新日志、诊断导出
 
-## 当前实现
-- 仅在抖音 bundle ID `com.ss.iphone.ugc.Aweme` 加载。
-- Preferences 设置页：本地离线授权激活、总开关、全局强调色、广告卡片过滤、商品卡片过滤、评论复制清理、被动网络审计、配置导入/导出。
-- 现有本地授权：RSA-2048 / SHA-256 离线验签；无授权服务器请求、无设备绑定；无有效 DYNext 许可证时不启动功能模块。该机制是旧版通用授权，不满足一机一授权。
-- 新增设备身份基础组件：P-256 本机密钥生成、Secure Enclave 优先、ThisDeviceOnly Keychain 回退、公钥指纹与挑战签名。当前仅完成密钥组件，尚未接入授权 UI、服务端签发、SCEP 描述文件安装后读取或完整验签流程。
-- 设备绑定方案与 API 草案见 `docs/DEVICE-BOUND-LICENSE-ROADMAP.md`、`docs/DEVICE-LICENSE-API.md`。
-- 全局强调色：开关开启且 HEX 有效时修改当前控制器 view 的 tintColor。
-- 评论复制清理：仅在用户主动触发原生复制、且开关开启时尝试移除剪贴板作者前缀；目标类/方法不存在时不安装。
-- 本地卡片过滤：只检查视图自身的 `accessibilityIdentifier` 是否包含预设标记；不扫描文本、不修改网络请求、不改变服务端推荐/广告统计。默认关闭；关闭开关后会恢复插件此前隐藏的视图状态。
-- 配置备份/恢复：用户主动导入/导出 JSON，只包含 DYNext 的本地开关和主题配置；采用字段白名单，不导出账号、Cookie、Token 或设备数据。
-- 被动网络审计当前仅写入本地状态日志，不读取请求内容。
-- rootless / rootful CI 构建矩阵。
+## 入口
+抖音设置页 DYLite 行 / 三指长按 / 悬浮按钮。未关注作者时功能不安装，设置页可打开授权。
 
-## 迁移原则
-- DYIns 是用户提供的 arm64/arm64e 编译二进制，仅用于功能盘点；不嵌入二进制、不声称恢复原始源码。
-- DYKiller、DYYY、Huami DYYY 作为功能研究参考。迁移前核对具体 commit、许可证、版权声明和额外使用限制。
-- 不收集 Cookie、Token、密码、请求正文或设备标识；不做隐蔽遥测。
-- 不包含绕过授权、伪造会员状态、未经用户确认的自动关注/点赞/批量账号操作。
+## 注意
+抖音类名随版本变化，个别功能可能失效；修改客户端违反抖音用户协议，有封号风险，自己的号谨慎用。
 
-## 构建
-```sh
-make clean package
-THEOS_PACKAGE_SCHEME=rootless make package
-```
 
-rootful 使用 Theos 默认 scheme：`make clean package`。
-
-## 尚未迁移 / 待验证
-主页与视频布局、个人主页显示、聊天外观、直播展示、弹幕样式、倍速/清屏浮动按钮、媒体导出与下载解析仍需按抖音版本逐项实现。当前内容过滤依赖 accessibilityIdentifier，若目标版本未暴露匹配标识，功能不会生效。不能据此宣称已过滤所有广告或商品内容。
-
-## 明确排除
-授权绕过、凭据提取/外传、隐藏式遥测、未经用户确认的账号自动化、伪造会员状态。
-
-详见 `docs/FEATURE-MIGRATION.md`、`docs/DYINS-MIGRATION.md`、`docs/SOURCE-REVIEW.md` 和 `tests/RELEASE_CHECKLIST.md`。
-
-## 许可证
-本仓库原创代码采用 MIT。第三方代码仍受其各自许可证及额外限制约束；本仓库许可证不会覆盖第三方作品。
-
-## 旧版本地描述文件授权
-旧版 `.mobileconfig` 导入只读取自定义 plist 载荷并做 RSA 验签，不会触发 iOS 系统安装流程，也不绑定设备。它不能作为一机一授权方案。设备绑定实现进度以 DEVICE-BOUND-LICENSE-ROADMAP.md 为准。
+## 致谢
+功能对照参考（自写实现，未复制代码）：DY778 (MIT, JiJiang778)、DYYY (MIT, huami1314 / Wtrwx / VexCove)、DYKiller (MIT, HierarchThurs)、Dylix-iOS (GPL-3.0, yangokok886，仅功能对照 clean-room)。

@@ -19,6 +19,8 @@
 #import "DYLiteVisual.h"
 #import "DYLiteMusic.h"
 #import "DYLiteExtraDYYY.h"
+#import "DYLiteExtraMedia.h"
+#import "DYLiteExtraTools.h"
 
 #pragma mark - Models
 
@@ -824,7 +826,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     DYLiteItem *item = self.group.items[(NSUInteger)indexPath.row];
-    DYLiteGlassCell *cell = [tableView dequeueReusableCellWithIdentifier:@"DYLiteCell"
+    DYLiteGlassCell *cell = (DYLiteGlassCell *)[tableView dequeueReusableCellWithIdentifier:@"DYLiteCell"
                                                             forIndexPath:indexPath];
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     cell.textLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightMedium];
@@ -1263,7 +1265,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    DYLiteGlassCell *cell = [tableView dequeueReusableCellWithIdentifier:@"DYLiteCell"
+    DYLiteGlassCell *cell = (DYLiteGlassCell *)[tableView dequeueReusableCellWithIdentifier:@"DYLiteCell"
                                                             forIndexPath:indexPath];
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;

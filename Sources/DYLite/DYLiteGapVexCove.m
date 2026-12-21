@@ -33,7 +33,7 @@ static NSInteger VCTagMode(void) {
     return (m < 0 || m > 2) ? 0 : m;
 }
 static NSArray<NSString *> *VCList(NSString *s) {
-    NSMutableArray *out = [NSMutableArray array];
+    NSMutableArray<NSString *> *out = [NSMutableArray array];
     for (NSString *p in [s componentsSeparatedByCharactersInSet:
             [NSCharacterSet characterSetWithCharactersInString:@",，;；\n"]]) {
         NSString *t = [p stringByTrimmingCharactersInSet:
@@ -162,7 +162,8 @@ static NSMutableDictionary<NSString *, NSDate *> *gQualityTapped;
 
 /// Collect quality buttons that sit inside a quality-picker-like panel.
 static NSDictionary<NSString *, UIButton *> *VCQualityButtons(void) {
-    NSMutableDictionary *found = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSString *, UIButton *> *found =
+        [NSMutableDictionary dictionary];
     VCWalk(^(UIView *v) {
         if (![v isKindOfClass:[UIButton class]] || v.hidden) return;
         NSString *title = VCTextOf(v);
@@ -179,10 +180,10 @@ static NSDictionary<NSString *, UIButton *> *VCQualityButtons(void) {
     return found;
 }
 static void VCTapQuality(NSString *mode, NSString *preferred) {
-    NSDictionary *buttons = VCQualityButtons();
+    NSDictionary<NSString *, UIButton *> *buttons = VCQualityButtons();
     if (!buttons.count) return;
     NSString *pick = nil;
-    NSArray *order = VCQualityOrder();
+    NSArray<NSString *> *order = VCQualityOrder();
     NSUInteger start = preferred ? [order indexOfObject:preferred] : 0;
     if (start == NSNotFound) start = 0;
     for (NSUInteger i = start; i < order.count; i++)
@@ -327,10 +328,12 @@ static void VCKeywordEditor(void) {
                           preferredStyle:UIAlertControllerStyleAlert];
             [a addTextFieldWithConfigurationHandler:
                 ^(UITextField *tf) { tf.placeholder = @"关键词"; }];
+            // __weak 打破 a -> action -> handler block -> a 循环引用。
+            __weak UIAlertController *weakA = a;
             [a addAction:[UIAlertAction actionWithTitle:@"添加"
                 style:UIAlertActionStyleDefault
                 handler:^(__unused UIAlertAction *x) {
-                    NSString *w = [a.textFields.firstObject.text
+                    NSString *w = [weakA.textFields.firstObject.text
                         stringByTrimmingCharactersInSet:
                             NSCharacterSet.whitespaceAndNewlineCharacterSet];
                     if (!w.length) return;
@@ -443,8 +446,11 @@ static void VCBatchAll(void) {
         NSString *s = [text substringWithRange:m.range];
         NSString *ext = s.pathExtension.lowercaseString;
         if ([@[@"jpg", @"jpeg", @"png", @"webp", @"heic", @"gif",
-               @"mp4", @"mov", @"m4v"] containsObject:ext])
-            [urls addObject:[NSURL URLWithString:s]];
+               @"mp4", @"mov", @"m4v"] containsObject:ext]) {
+            // 含中文/非法字符的直链 URLWithString 返回 nil，插入会崩溃。
+            NSURL *u = [NSURL URLWithString:s];
+            if (u) [urls addObject:u];
+        }
     }
     if (!urls.count) {
         DYLToast(@"剪贴板里没有图片/视频直链");
@@ -531,6 +537,7 @@ static void VCVoiceSave(void) {
         return;
     }
     NSURL *url = [NSURL URLWithString:found];
+    if (!url) { DYLToast(@"语音链接无效"); return; }
     DYLToast(@"正在下载评论语音…");
     [[NSURLSession.sharedSession dataTaskWithURL:url
         completionHandler:^(NSData *data, NSURLResponse *resp,
@@ -692,6 +699,7 @@ static void VCIconOptions(void) {
                              target:self action:@selector(close)];
 }
 - (void)toggle:(UISwitch *)sw {
+    if (!sw.accessibilityIdentifier.length) return;
     DYLSetBool(sw.accessibilityIdentifier, sw.isOn);
     DYLPostSettingsChanged(sw.accessibilityIdentifier);
     DYLiteGapVexCoveRefresh();
@@ -702,6 +710,7 @@ static void VCIconOptions(void) {
 }
 - (void)textFieldDidEndEditing:(UITextField *)tf {
     NSString *key = tf.accessibilityIdentifier;
+    if (!key.length) return;
     if ([key isEqualToString:kTagMode]) {
         NSInteger m = tf.text.integerValue;
         DYLSetDouble(kTagMode, (m < 0 || m > 2) ? 0 : m);

@@ -8,6 +8,8 @@
 #import <AVFoundation/AVFoundation.h>
 #import <Photos/Photos.h>
 #import <objc/runtime.h>
+#include <math.h>
+#include <stdlib.h>
 
 static NSString *GAKey(const char *s) {
     return [@"gap.dyyyaction." stringByAppendingString:@(s)];
@@ -501,7 +503,8 @@ static void GAShowMenu(BOOL doubleTap) {
         dim.tag = kTagPanel;
         objc_setAssociatedObject(dim, &kOurs, @YES,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        CGFloat cols = 4, cell = 72;
+        NSUInteger cols = 4;
+        CGFloat cell = 72;
         NSUInteger rows = (items.count + cols - 1) / cols;
         UIView *card = [[UIView alloc] initWithFrame:CGRectMake(
             16, top.view.bounds.size.height - rows * cell - 70,
@@ -1060,7 +1063,8 @@ static void GARefresh(void) {
     [self presentViewController:a animated:YES completion:nil];
 }
 - (void)imagePickerController:(UIImagePickerController *)p
-    didFinishPickingMediaWithInfo:(NSDictionary *)info {
+    didFinishPickingMediaWithInfo:
+        (NSDictionary<UIImagePickerControllerInfoKey, id> *)info {
     UIImage *img = info[UIImagePickerControllerOriginalImage];
     [p dismissViewControllerAnimated:YES completion:nil];
     if (!img) return;

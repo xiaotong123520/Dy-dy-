@@ -5,6 +5,8 @@
 #import "DYLiteCore.h"
 #import <Photos/Photos.h>
 #import <objc/runtime.h>
+#import <stdint.h> // uint8_t/uint16_t/uint32_t/uint64_t
+#import <string.h> // memcpy
 
 static NSString *const kPaste   = @"gap.media.pasteParse";
 static NSString *const kSelect  = @"gap.media.selectiveSave";
@@ -731,11 +733,12 @@ static uint32_t GMCRC32(NSData *d) {
     return crc ^ 0xFFFFFFFFU;
 }
 static void GMPut16(NSMutableData *d, uint16_t v) {
-    uint8_t b[2] = {v & 0xFF, (v >> 8) & 0xFF}; [d appendBytes:b length:2];
+    uint8_t b[2] = {(uint8_t)(v & 0xFF), (uint8_t)((v >> 8) & 0xFF)};
+    [d appendBytes:b length:2];
 }
 static void GMPut32(NSMutableData *d, uint32_t v) {
-    uint8_t b[4] = {v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF,
-                    (v >> 24) & 0xFF};
+    uint8_t b[4] = {(uint8_t)(v & 0xFF), (uint8_t)((v >> 8) & 0xFF),
+                    (uint8_t)((v >> 16) & 0xFF), (uint8_t)((v >> 24) & 0xFF)};
     [d appendBytes:b length:4];
 }
 static BOOL GMIsSecretKey(NSString *k) {

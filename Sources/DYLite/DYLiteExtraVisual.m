@@ -446,7 +446,7 @@ void DYLiteExtraVisualInstall(void) {
     return _sections.count;
 }
 - (NSInteger)tableView:(UITableView *)tv numberOfRowsInSection:(NSInteger)s {
-    return _sections[s].count;
+    return [_sections[s] count];
 }
 - (NSString *)tableView:(UITableView *)tv titleForHeaderInSection:(NSInteger)s {
     return @[@"底栏", @"外观", @"主页与分享", @"播放界面比例"][s];

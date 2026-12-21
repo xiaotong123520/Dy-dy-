@@ -946,7 +946,7 @@ static void XPSkipAdChapterIfNeeded(id model, AVPlayer *player) {
     NSMutableDictionary *map = [NSMutableDictionary dictionary];
     for (NSString *piece in [raw componentsSeparatedByString:@","]) {
         NSArray<NSString *> *pair = [piece componentsSeparatedByString:@"="];
-        if (pair.count == 2 && pair[0].length > 0)
+        if (pair.count == 2 && [pair[0] length] > 0)
             map[pair[0]] = pair[1];
     }
     return map;

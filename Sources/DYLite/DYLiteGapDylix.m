@@ -1998,8 +1998,8 @@ static void DYDXReconcile(void) {
         [b setTitle:@"DX" forState:UIControlStateNormal];
         [b setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
         b.titleLabel.font = [UIFont boldSystemFontOfSize:15];
-        b.backgroundColor = [UIColor.systemIndigoColor
-                             colorWithAlphaComponent:0.9];
+        b.backgroundColor = [UIColor colorWithRed:0.35 green:0.34
+                                              blue:0.84 alpha:0.9];
         b.layer.cornerRadius = 22;
         b.layer.shadowColor = UIColor.blackColor.CGColor;
         b.layer.shadowOpacity = 0.3;

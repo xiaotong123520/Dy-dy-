@@ -8,8 +8,11 @@
 #import <AudioToolbox/AudioToolbox.h>
 #import <CoreMedia/CoreMedia.h>
 #import <MediaPlayer/MediaPlayer.h>
+#import <MediaToolbox/MediaToolbox.h> // MTAudioProcessingTap*
 #import <objc/message.h>
 #import <objc/runtime.h>
+#import <math.h>   // fabs/round/isfinite/lrintf
+#import <stdlib.h> // calloc/free
 
 static BOOL GOn(NSString *k) { return DYLBool([@"gap.playback." stringByAppendingString:k], NO); }
 static double GNum(NSString *k) { return DYLDouble([@"gap.playback." stringByAppendingString:k], 0); }
@@ -493,9 +496,11 @@ static void GApplyBoost(AVPlayerItem *item, double percent) {
             NSString *title = [(UIButton *)v titleForState:UIControlStateNormal];
             if (f.origin.y < 150 && f.size.width > 30 && title.length) [btns addObject:(UIButton *)v];
         }
-        [btns sortUsingComparator:^NSComparisonResult(UIButton *a, UIButton *b) {
-            CGFloat ax = [a convertRect:a.bounds toView:nil].origin.x;
-            CGFloat bx = [b convertRect:b.bounds toView:nil].origin.x;
+        [btns sortUsingComparator:^NSComparisonResult(id a, id b) {
+            CGFloat ax = [(UIButton *)a convertRect:[(UIButton *)a bounds]
+                                             toView:nil].origin.x;
+            CGFloat bx = [(UIButton *)b convertRect:[(UIButton *)b bounds]
+                                             toView:nil].origin.x;
             return ax < bx ? NSOrderedAscending : NSOrderedDescending;
         }];
         for (NSUInteger i = 0; i + 1 < btns.count; i++)

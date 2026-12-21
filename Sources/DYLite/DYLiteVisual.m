@@ -214,7 +214,7 @@ static void DYLApplyAppearance(void) {
 
 static void DYLApplySkinToView(UIView *host) {
     if (!host) return;
-    DYLSkinBackgroundView *bg = [host viewWithTag:kTagSkinBG];
+    DYLSkinBackgroundView *bg = (DYLSkinBackgroundView *)[host viewWithTag:kTagSkinBG];
     if (!DYLBool(kSkin, NO)) { [bg removeFromSuperview]; return; }
     if (!bg) {
         bg = [[DYLSkinBackgroundView alloc] initWithFrame:host.bounds];
@@ -373,8 +373,8 @@ static void DYLApplyAvatarRing(UIImageView *iv) {
 static void DYLStyleTabBar(UITabBar *bar) {
     BOOL glassOn = DYLBool(kGlass, NO);
     BOOL xOn = DYLBool(kX, NO);
-    UIVisualEffectView *glass = [bar viewWithTag:kTagGlass];
-    UIVisualEffectView *capsule = [bar viewWithTag:kTagCapsule];
+    UIVisualEffectView *glass = (UIVisualEffectView *)[bar viewWithTag:kTagGlass];
+    UIVisualEffectView *capsule = (UIVisualEffectView *)[bar viewWithTag:kTagCapsule];
     if (!glassOn && !xOn) {
         [glass removeFromSuperview];
         [capsule removeFromSuperview];
@@ -405,7 +405,7 @@ static void DYLStyleTabBar(UITabBar *bar) {
 }
 
 static void DYLStyleNavBar(UINavigationBar *bar) {
-    UIVisualEffectView *glass = [bar viewWithTag:kTagGlass];
+    UIVisualEffectView *glass = (UIVisualEffectView *)[bar viewWithTag:kTagGlass];
     if (!DYLBool(kGlass, NO)) { [glass removeFromSuperview]; return; }
     if (!glass) {
         glass = DYLMakeGlassView(0);

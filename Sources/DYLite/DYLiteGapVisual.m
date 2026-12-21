@@ -58,7 +58,7 @@ static const NSInteger kTagRail = 0x44594703, kTagPill = 0x44594704;
 static const NSInteger kTagFab  = 0x44594705, kTagOrbit = 0x44594706;
 static const NSInteger kTagChip = 0x44594707, kTagDim  = 0x44594708;
 static char kAAlpha, kAHidden, kAText, kAColor, kATint, kARadius, kAImage;
-static char kATransform, kAShadow, kAMarquee;
+static char kATransform;
 
 static BOOL DGVOn(NSString *k) { return DYLBool(k, NO); }
 static NSInteger DGVMode(NSString *k) { return (NSInteger)DYLDouble(k, 0); }
@@ -201,7 +201,13 @@ static UIView *DGVOverlay(UIView *host, NSInteger tag, BOOL want,
 
 #pragma mark - Overlays owned by this module
 
-static NSTimeInterval gLastTabChange, gInstallTime;
+@interface UIApplication (DYLiteGapVisualActions)
+- (void)dgvFabTap:(id)sender;
+- (void)dgvOrbitTap:(UIButton *)sender;
+- (void)dgvOrbitLong:(UILongPressGestureRecognizer *)g;
+@end
+
+static NSTimeInterval gInstallTime;
 static NSInteger gLastTab = -1; static BOOL gStartDone;
 
 static void DGVApplyOverlays(UIWindow *win) {
@@ -225,8 +231,8 @@ static void DGVApplyOverlays(UIWindow *win) {
         UIView *v = [[UIView alloc] initWithFrame:b];
         for (int i = 0; i < 2; i++) {
             CAGradientLayer *g = [CAGradientLayer layer];
-            g.colors = @[(id)[UIColor.blackColor colorWithAlphaComponent:.28].CGColor,
-                         (id)UIColor.clearColor.CGColor];
+            g.colors = @[(__bridge id)[UIColor.blackColor colorWithAlphaComponent:.28].CGColor,
+                         (__bridge id)UIColor.clearColor.CGColor];
             if (i) { g.startPoint = CGPointMake(.5, 1); g.endPoint = CGPointMake(.5, 0); }
             [v.layer addSublayer:g];
         }
@@ -403,7 +409,7 @@ static void DGVScanWindow(UIWindow *win) {
                 v.layer.shadowColor = UIColor.systemPinkColor.CGColor;
                 v.layer.shadowOpacity = .45; v.layer.shadowRadius = 14;
                 v.layer.shadowOffset = CGSizeMake(0, -2);
-            } else if (v.layer.shadowOpacity == .45) {
+            } else if (v.layer.shadowOpacity == .45f) {
                 v.layer.shadowOpacity = 0;
             }
             // Preset backdrop radius on bar background-ish subviews.
@@ -712,13 +718,8 @@ void DYLiteGapVisualInstall(void) {
     DGVRefresh();
 }
 
-// Button actions live on UIApplication via a category-free trick:
-// install them once with class_addMethod in +load-free fashion below.
-@interface UIApplication (DYLiteGapVisualActions)
-- (void)dgvFabTap:(id)sender;
-- (void)dgvOrbitTap:(id)sender;
-- (void)dgvOrbitLong:(UILongPressGestureRecognizer *)g;
-@end
+// Button actions live on UIApplication via this category (declared
+// near the top of the file, before the first @selector use).
 @implementation UIApplication (DYLiteGapVisualActions)
 - (void)dgvFabTap:(id)sender {
     for (UIWindow *w in DGVWindows())

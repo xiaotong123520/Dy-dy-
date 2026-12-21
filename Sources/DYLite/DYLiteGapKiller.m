@@ -8,6 +8,7 @@
 #import <Photos/Photos.h>
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
+#include <math.h>
 
 static NSString *const kP = @"gap.killer.";
 static NSString *K(NSString *n) { return [kP stringByAppendingString:n]; }
@@ -446,7 +447,6 @@ static void Scan(void) {
         if (v == win || v.hidden) continue;
         CGRect f = FrameW(v);
         if (f.size.width <= 0 || f.size.height <= 0) continue;
-        NSString *c = Cls(v);
         NSString *text = TextOf(v);
         BOOL isLabel = [v isKindOfClass:[UILabel class]];
         BOOL small = f.size.height <= 110 && f.size.width <= W * 0.98;
@@ -530,7 +530,7 @@ static void Scan(void) {
             Touch(v); v.hidden = YES; continue;
         }
         if (On(@"doubleColumnImmersion") && inDouble &&
-            (ClsHasAny(v, @[@"tabbar"]) && bottomZone ||
+            ((ClsHasAny(v, @[@"tabbar"]) && bottomZone) ||
              (topZone && ClsHasAny(v, @[@"topbar", @"channelbar"])))) {
             Touch(v); v.alpha = 0; continue;
         }
@@ -851,7 +851,7 @@ static void SaveSharePlate(void) {
             return;
         }
         [PHPhotoLibrary.sharedPhotoLibrary performChanges:^{
-            [PHAssetCreationRequest creationRequestForAssetFromImage:plate];
+            [PHAssetChangeRequest creationRequestForAssetFromImage:plate];
         } completionHandler:^(BOOL ok, NSError *err) {
             dispatch_async(dispatch_get_main_queue(),
                            ^{ DYLToast(ok ? @"图版已存相册" : @"保存失败"); });

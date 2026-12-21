@@ -72,7 +72,7 @@ static void GWWalk(void (^visit)(UIView *view, BOOL inComment)) {
     }
 }
 static NSArray<UIView *> *GWAllViews(void) {
-    NSMutableArray *out = [NSMutableArray array];
+    NSMutableArray<UIView *> *out = [NSMutableArray array];
     GWWalk(^(UIView *v, BOOL c) { [out addObject:v]; });
     return out;
 }
@@ -155,7 +155,7 @@ static id GWCurrentModel(void) {
     return cached;
 }
 static NSArray<AVPlayer *> *GWPlayers(void) {
-    NSMutableArray *out = [NSMutableArray array];
+    NSMutableArray<AVPlayer *> *out = [NSMutableArray array];
     for (UIView *v in GWAllViews()) {
         NSMutableArray *layers = [NSMutableArray arrayWithObject:v.layer];
         if (v.layer.sublayers) [layers addObjectsFromArray:v.layer.sublayers];
@@ -432,7 +432,7 @@ static char kGWDocked, kGWLastCenter, kGWLastMove, kGWUndockGesture;
 
 /// 已存在的倍速/清屏浮钮（ExtraDYYY / GapDYYYAction 的窗口级按钮）。
 static NSArray<UIButton *> *GWFloatButtons(BOOL *isSpeedOut) {
-    NSMutableArray *out = [NSMutableArray array];
+    NSMutableArray<UIButton *> *out = [NSMutableArray array];
     UIWindow *w = GWWindow();
     if (!w) return out;
     for (UIView *v in w.subviews) {
@@ -451,7 +451,7 @@ static NSArray<UIButton *> *GWFloatButtons(BOOL *isSpeedOut) {
         if (!speed && !clear) continue;
         if (v.bounds.size.width > 90 || v.bounds.size.height > 90)
             continue;
-        [out addObject:v];
+        [out addObject:(UIButton *)v];
         if (isSpeedOut) *isSpeedOut = speed;
     }
     return out;
@@ -923,8 +923,9 @@ static void GWParseClipboard(void) {
                 action:@selector(parseDoubleTap:)];
     dbl.numberOfTapsRequired = 2;
     [vc.tableView addGestureRecognizer:dbl];
+    // ASSIGN：手势由 vc.tableView 持有，RETAIN 会与 vc 构成循环引用。
     objc_setAssociatedObject(dbl, &kGWState, vc,
-                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                             OBJC_ASSOCIATION_ASSIGN);
 }
 
 @implementation DYLiteGapWtrwxTarget (Parse)
