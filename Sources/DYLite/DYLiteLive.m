@@ -566,7 +566,7 @@ static void DYLApplyHideRule(UIView *view, NSString *className) {
 + (void)saveVideoToPhotos:(NSURL *)url {
     void (^save)(void) = ^{
         [[PHPhotoLibrary sharedPhotoLibrary] performChanges:^{
-            [PHAssetChangeRequest creationRequestForAssetFromVideoAtFileURL:url];
+            [PHAssetCreationRequest creationRequestForAssetFromVideoAtFileURL:url];
         } completionHandler:^(BOOL success, NSError *error) {
             [[NSFileManager defaultManager] removeItemAtURL:url error:nil];
             if (success) {

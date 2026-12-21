@@ -253,11 +253,11 @@ didFinishDownloadingToURL:(NSURL *)loc {
             NSString *album = GMOn(kDest)
                 ? DYLString(@"gap.media.albumName") : nil;
             [PHPhotoLibrary.sharedPhotoLibrary performChanges:^{
-                PHAssetChangeRequest *r = [kind isEqualToString:@"video"]
-                    ? [PHAssetChangeRequest
+                PHAssetCreationRequest *r = [kind isEqualToString:@"video"]
+                    ? [PHAssetCreationRequest
                        creationRequestForAssetFromVideoAtFileURL:
                        [NSURL fileURLWithPath:dest]]
-                    : [PHAssetChangeRequest
+                    : [PHAssetCreationRequest
                        creationRequestForAssetFromImageAtFileURL:
                        [NSURL fileURLWithPath:dest]];
                 if (album.length && r.placeholderForCreatedAsset) {

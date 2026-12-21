@@ -826,7 +826,7 @@ static void SaveStickerImage(void) {
             return;
         }
         [PHPhotoLibrary.sharedPhotoLibrary performChanges:^{
-            [PHAssetChangeRequest creationRequestForAssetFromImage:img];
+            [PHAssetCreationRequest creationRequestForAssetFromImage:img];
         } completionHandler:^(BOOL ok, NSError *err) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (ok && On(@"saveHaptic"))

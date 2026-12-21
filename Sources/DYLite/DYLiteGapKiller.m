@@ -851,7 +851,7 @@ static void SaveSharePlate(void) {
             return;
         }
         [PHPhotoLibrary.sharedPhotoLibrary performChanges:^{
-            [PHAssetChangeRequest creationRequestForAssetFromImage:plate];
+            [PHAssetCreationRequest creationRequestForAssetFromImage:plate];
         } completionHandler:^(BOOL ok, NSError *err) {
             dispatch_async(dispatch_get_main_queue(),
                            ^{ DYLToast(ok ? @"图版已存相册" : @"保存失败"); });
