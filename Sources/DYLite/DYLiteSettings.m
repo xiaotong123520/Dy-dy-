@@ -1,11 +1,10 @@
 // DYLiteSettings.m
-// Settings structure modelled on DY778 / DYYY / 抖音助手 (XuuZ, DYYY-based):
-// inset-grouped white cards on a pale backdrop, teal accent, plain tinted
-// SF-symbol row icons, title/subtitle rows, a minimal feature search bar
-// in the home header (DY778), large title and a centred version footer
-// (DYYY). No hero card, glass, glow or flowing border. Pure UIKit; values
-// persist through DYLiteCore. UI only: keys, group data and callbacks are
-// unchanged.
+// Settings UI per user screenshot: light-grey backdrop, centred avatar /
+// nickname / Douyin ID / bio header, search box below it, white rounded
+// inset-grouped cards, grey SF-symbol row icons, title/subtitle rows with
+// enabled-count status, centred version footer. No liquid glass, gradient,
+// glow or flowing border. Pure UIKit; values persist through DYLiteCore.
+// UI only: keys, group data and callbacks are unchanged.
 
 #import "DYLiteSettings.h"
 #import <QuartzCore/QuartzCore.h>
@@ -729,54 +728,9 @@ static UIColor *DYLiteTextTertiaryColor(void) {
     return [UIColor colorWithRed:0.780 green:0.780 blue:0.800 alpha:1.0]; // #C7C7CC
 }
 
-/// Colourful rounded-square icon: solid colour tile, white SF symbol.
-static UIImage *DYLiteIconImage(NSString *symbolName, UIColor *tileColor) {
-    if (@available(iOS 13.0, *)) {
-        CGSize size = CGSizeMake(30.0, 30.0);
-        UIGraphicsImageRenderer *renderer =
-            [[UIGraphicsImageRenderer alloc] initWithSize:size];
-        return [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
-            (void)ctx;
-            UIBezierPath *tile = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, 30, 30)
-                                                            cornerRadius:8.0];
-            [tileColor setFill];
-            [tile fill];
-            UIImageSymbolConfiguration *cfg =
-                [UIImageSymbolConfiguration configurationWithPointSize:15.0
-                                                                weight:UIImageSymbolWeightSemibold];
-            UIImage *symbol = [UIImage systemImageNamed:symbolName withConfiguration:cfg];
-            symbol = [symbol imageWithTintColor:[UIColor whiteColor]
-                                  renderingMode:UIImageRenderingModeAlwaysOriginal];
-            CGSize ss = symbol.size;
-            [symbol drawInRect:CGRectMake((30.0 - ss.width) / 2.0,
-                                          (30.0 - ss.height) / 2.0, ss.width, ss.height)];
-        }];
-    }
-    return nil;
-}
-
-/// Icon tile colours, cycled by row.
-static UIColor *DYLiteIconColor(NSUInteger index) {
-    static NSArray<UIColor *> *colors = nil;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        colors = @[
-            [UIColor colorWithRed:0.000 green:0.478 blue:1.000 alpha:1.0], // blue
-            [UIColor colorWithRed:0.204 green:0.780 blue:0.349 alpha:1.0], // green
-            [UIColor colorWithRed:1.000 green:0.584 blue:0.000 alpha:1.0], // orange
-            [UIColor colorWithRed:0.686 green:0.322 blue:0.871 alpha:1.0], // purple
-            [UIColor colorWithRed:1.000 green:0.176 blue:0.333 alpha:1.0], // pink/red
-            [UIColor colorWithRed:0.353 green:0.784 blue:0.980 alpha:1.0], // sky
-            [UIColor colorWithRed:0.345 green:0.337 blue:0.839 alpha:1.0], // indigo
-            [UIColor colorWithRed:0.000 green:0.780 blue:0.741 alpha:1.0], // teal
-        ];
-    });
-    return colors[index % colors.count];
-}
-
 static const CGFloat kDYLiteCardCornerRadius = 16.0;
 static const CGFloat kDYLiteHeroCornerRadius = 20.0;
-static const CGFloat kDYLiteHeroHeight = 64.0; // search header
+static const CGFloat kDYLiteHeroHeight = 228.0; // centred profile + search header
 
 /// Plain light-grey backdrop (kept as a view so layout code is unchanged).
 @interface DYLiteBackdropView : UIView
@@ -1320,6 +1274,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 @property (nonatomic, strong) DYLiteBackdropView *backdropView;
 @property (nonatomic, strong) UIView *heroView;
 @property (nonatomic, weak) DYLiteFlowBorderView *heroFlowBorderView;
+@property (nonatomic, strong) UILabel *authPillLabel;
 @property (nonatomic, strong) UISearchBar *featureSearch;
 @property (nonatomic, copy) NSString *featureQuery;
 @end
@@ -1461,7 +1416,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     [self dismissViewControllerAnimated:YES completion:nil];
 }
 
-#pragma mark Search header (DY778 home structure)
+#pragma mark Profile + search header (user screenshot)
 
 - (UIView *)makeSearchHeaderView {
     UIView *container = [[UIView alloc]
@@ -1469,6 +1424,50 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     container.backgroundColor = DYLiteBaseColor();
     container.opaque = YES;
     container.clipsToBounds = YES;
+
+    UILabel *avatar = [[UILabel alloc] init];
+    avatar.text = @"不";
+    avatar.textAlignment = NSTextAlignmentCenter;
+    avatar.textColor = [UIColor whiteColor];
+    avatar.font = [UIFont systemFontOfSize:28.0 weight:UIFontWeightSemibold];
+    avatar.backgroundColor = [UIColor colorWithRed:0.557 green:0.557 blue:0.576 alpha:1.0];
+    avatar.layer.cornerRadius = 36.0;
+    avatar.clipsToBounds = YES;
+    avatar.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:avatar];
+
+    UILabel *nameLabel = [[UILabel alloc] init];
+    nameLabel.text = @"不吃香菜";
+    nameLabel.textAlignment = NSTextAlignmentCenter;
+    nameLabel.textColor = DYLiteTextPrimaryColor();
+    nameLabel.font = [UIFont systemFontOfSize:20.0 weight:UIFontWeightSemibold];
+    nameLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:nameLabel];
+
+    UILabel *idLabel = [[UILabel alloc] init];
+    idLabel.text = @"抖音号 SwoonLT";
+    idLabel.textAlignment = NSTextAlignmentCenter;
+    idLabel.textColor = DYLiteTextSecondaryColor();
+    idLabel.font = [UIFont systemFontOfSize:13.0];
+    idLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:idLabel];
+
+    UILabel *bioLabel = [[UILabel alloc] init];
+    bioLabel.text = @"想永远停留在感受到幸福的时候";
+    bioLabel.textAlignment = NSTextAlignmentCenter;
+    bioLabel.textColor = DYLiteTextSecondaryColor();
+    bioLabel.font = [UIFont systemFontOfSize:13.0];
+    bioLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:bioLabel];
+
+    UILabel *authLabel = [[UILabel alloc] init];
+    authLabel.textAlignment = NSTextAlignmentCenter;
+    authLabel.textColor = DYLiteTextSecondaryColor();
+    authLabel.font = [UIFont systemFontOfSize:12.0];
+    authLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:authLabel];
+    self.authPillLabel = authLabel;
+
     self.featureSearch = [[UISearchBar alloc] init];
     self.featureSearch.searchBarStyle = UISearchBarStyleMinimal;
     self.featureSearch.placeholder = @"搜索功能，例如：撤回、福袋、点赞";
@@ -1477,17 +1476,34 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     self.featureSearch.autocapitalizationType = UITextAutocapitalizationTypeNone;
     self.featureSearch.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:self.featureSearch];
+
     [NSLayoutConstraint activateConstraints:@[
+        [avatar.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
+        [avatar.topAnchor constraintEqualToAnchor:container.topAnchor constant:16.0],
+        [avatar.widthAnchor constraintEqualToConstant:72.0],
+        [avatar.heightAnchor constraintEqualToConstant:72.0],
+        [nameLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
+        [nameLabel.topAnchor constraintEqualToAnchor:avatar.bottomAnchor constant:10.0],
+        [idLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
+        [idLabel.topAnchor constraintEqualToAnchor:nameLabel.bottomAnchor constant:3.0],
+        [bioLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
+        [bioLabel.topAnchor constraintEqualToAnchor:idLabel.bottomAnchor constant:3.0],
+        [bioLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:20.0],
+        [bioLabel.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-20.0],
+        [authLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
+        [authLabel.topAnchor constraintEqualToAnchor:bioLabel.bottomAnchor constant:3.0],
         [self.featureSearch.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:8.0],
         [self.featureSearch.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-8.0],
-        [self.featureSearch.topAnchor constraintEqualToAnchor:container.topAnchor constant:6.0],
+        [self.featureSearch.topAnchor constraintEqualToAnchor:authLabel.bottomAnchor constant:6.0],
         [self.featureSearch.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-6.0],
     ]];
+    [self refreshAuthUI];
     return container;
 }
 
 - (void)refreshAuthUI {
-    // Authorization state lives in the bottom auth row (reloaded with table).
+    BOOL authorized = [DYLiteAuth isAuthorized];
+    self.authPillLabel.text = authorized ? @"已授权 · 已关注作者" : @"未授权 · 关注作者解锁";
 }
 
 #pragma mark Search
@@ -1657,18 +1673,29 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
             }
         }
         cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(17, 20, 17, 16);
-        NSUInteger groupIndex = [DYLiteAllGroups() indexOfObject:group];
-        cell.imageView.image = DYLiteIconImage(group.symbolName,
-                                               DYLiteIconColor(groupIndex == NSNotFound ? 0 : groupIndex));
+        if (@available(iOS 13.0, *)) {
+            UIImageSymbolConfiguration *configuration =
+                [UIImageSymbolConfiguration configurationWithPointSize:17.0
+                                                                weight:UIImageSymbolWeightRegular];
+            cell.imageView.image = [UIImage systemImageNamed:group.symbolName
+                                           withConfiguration:configuration];
+            cell.imageView.tintColor = DYLiteTextSecondaryColor();
+        }
     } else {
         BOOL authorized = [DYLiteAuth isAuthorized];
         cell.textLabel.text = [DYLiteAuth authRowTitle];
         cell.detailTextLabel.text = authorized
             ? @"全部功能已解锁 · 点击重新校验"
             : @"点击关注作者，解锁全部功能";
-        cell.imageView.image = DYLiteIconImage(
-            authorized ? @"checkmark.shield.fill" : @"person.badge.plus",
-            DYLiteIconColor(authorized ? 1 : 0));
+        if (@available(iOS 13.0, *)) {
+            UIImageSymbolConfiguration *configuration =
+                [UIImageSymbolConfiguration configurationWithPointSize:17.0
+                                                                weight:UIImageSymbolWeightRegular];
+            cell.imageView.image = [UIImage systemImageNamed:
+                authorized ? @"checkmark.shield.fill" : @"person.badge.plus"
+                                           withConfiguration:configuration];
+            cell.imageView.tintColor = DYLiteTextSecondaryColor();
+        }
     }
     return cell;
 }
