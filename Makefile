@@ -1,24 +1,17 @@
-TARGET := iphone:clang:latest:14.0
-ARCHS := arm64 arm64e
+TARGET_CC := /bin/bash $(CURDIR)/scripts/dylite-cc.sh
+TARGET_CXX := /bin/bash $(CURDIR)/scripts/dylite-cc.sh
+TARGET := iphone:clang:16.5:14.0
+ARCHS := arm64
 INSTALL_TARGET_PROCESSES := Aweme
 
 include $(THEOS)/makefiles/common.mk
 
-TWEAK_NAME := DYNext
-DYNext_FILES := Sources/DYNext.x \
-    Sources/Core/DYConfiguration.m \
-    Sources/Core/DYLicenseManager.m \
-    Sources/Core/DYModuleRegistry.m \
-    Sources/Modules/DYNetworkAudit.m \
-    Sources/Modules/DYThemeModule.xm \
-    Sources/Modules/DYAppearanceModule.xm \
-    Sources/Modules/DYCommentCopyModule.xm \
-    Sources/Modules/DYContentFilterModule.xm
-DYNext_CFLAGS := -fobjc-arc -Wall -Wextra -Werror=return-type
-DYNext_FRAMEWORKS := Foundation UIKit Security
-DYNext_LOGOS_DEFAULT_GENERATOR := internal
+TWEAK_NAME := DYLite
+DYLite_FILES := $(wildcard Sources/DYLite/*.m) $(wildcard Sources/DYLite/*.xm) $(wildcard Sources/DY778/*.m)
+DYLite_CFLAGS := -fobjc-arc -Wno-error -Wno-unused-function -Wno-unused-parameter -Wno-deprecated-declarations -ISources/DYLite -ISources/DY778
+DYLite_FRAMEWORKS := Foundation UIKit AVFoundation AudioToolbox CoreMedia CoreVideo Photos PhotosUI QuartzCore ReplayKit MediaPlayer CoreGraphics MediaToolbox ImageIO UniformTypeIdentifiers Security WebKit AVKit QuickLook UserNotifications JavaScriptCore
+DYLite_LIBRARIES := sqlite3 z
+DYLite_LDFLAGS := -Wl,-no_implicit_dylibs,-ignore_auto_link -lobjc -Wl,-install_name,/usr/lib/DYLite.dylib
+DYLite_LOGOS_DEFAULT_GENERATOR := internal
 
 include $(THEOS_MAKE_PATH)/tweak.mk
-
-SUBPROJECTS += Preferences
-include $(THEOS_MAKE_PATH)/aggregate.mk

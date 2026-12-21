@@ -1,7 +1,7 @@
 name: Build DYNext
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feature/dynext-dy778-feature-port ]
   pull_request:
   workflow_dispatch:
 
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Theos
-        uses: Randomblock1/theos-action@v1.3.4
+        uses: Randomblock1/theos-action@184d67154adbc25eb9b11694b9a51fdb55dee51d
       - name: Build rootless package
         if: matrix.scheme == 'rootless'
         run: |
@@ -29,9 +29,61 @@ jobs:
         run: |
           make clean
           env -u THEOS_PACKAGE_SCHEME make package FINALPACKAGE=1
-      - name: Upload package
+      - name: Extract standalone dylib
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          shopt -s nullglob
+          debs=(packages/*.deb)
+          if [ ${#debs[@]} -eq 0 ]; then
+            echo "No .deb package was produced" >&2
+            exit 1
+          fi
+          for deb in "${debs[@]}"; do
+            tmp="$(mktemp -d)"
+            (
+              cd "$tmp"
+              ar -x "$GITHUB_WORKSPACE/$deb"
+            )
+            data_archive="$(find "$tmp" -maxdepth 1 -type f -name 'data.tar*' -print -quit)"
+            if [ -z "$data_archive" ]; then
+              echo "No data.tar archive found in $deb" >&2
+              exit 1
+            fi
+            mkdir "$tmp/root"
+            tar -xf "$data_archive" -C "$tmp/root"
+            dylib="$(find "$tmp/root" -type f -name '*.dylib' -print -quit)"
+            if [ -z "$dylib" ]; then
+              echo "No .dylib found inside $deb" >&2
+              exit 1
+            fi
+            cp "$dylib" "artifacts/DYNext-${{ matrix.scheme }}.dylib"
+            rm -rf "$tmp"
+          done
+          ls -lh artifacts/*.dylib
+      - name: Verify standalone dylib dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          dylib="artifacts/DYNext-${{ matrix.scheme }}.dylib"
+          test -f "$dylib"
+          echo "Inspecting linked libraries for $dylib"
+          otool -L "$dylib" | tail -n +2 | awk '{print $1}' | while IFS= read -r dependency; do
+            case "$dependency" in
+              /System/Library/*|/usr/lib/*) ;;
+              *)
+                echo "ERROR: non-system dylib dependency detected: $dependency" >&2
+                exit 1
+                ;;
+            esac
+          done
+          echo "Dependency check passed: system libraries only."
+      - name: Upload package and dylib
         uses: actions/upload-artifact@v4
         with:
           name: DYNext-${{ matrix.scheme }}
-          path: packages/*.deb
+          path: |
+            packages/*.deb
+            artifacts/*.dylib
           if-no-files-found: error
