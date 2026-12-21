@@ -1,10 +1,11 @@
 // DYLiteSettings.m
-// Settings UI per user screenshot: light-grey backdrop, centred avatar /
-// nickname / Douyin ID / bio header, search box below it, white rounded
-// inset-grouped cards, grey SF-symbol row icons, title/subtitle rows with
-// enabled-count status, centred version footer. No liquid glass, gradient,
-// glow or flowing border. Pure UIKit; values persist through DYLiteCore.
-// UI only: keys, group data and callbacks are unchanged.
+// Settings UI per user-supplied "DYLite 设置页.html": #F4F5F7 backdrop,
+// white circular back button, centred 84pt avatar / 22pt nickname / ID /
+// green-dot authorization line, white pill search (搜索设置项), 13pt grey
+// group titles, white radius-22 cards, 52pt rows with 36pt #F1F2F5 icon
+// tiles, dark-grey icons, tag pills, chevrons, #1F6B52 switches. Account
+// header reads the live Douyin login (skeleton + logged-out states).
+// No liquid glass. UI only: keys, group data and callbacks are unchanged.
 
 #import "DYLiteSettings.h"
 #import <QuartzCore/QuartzCore.h>
@@ -709,30 +710,82 @@ static NSArray<DYLiteGroup *> *DYLiteAllGroups(void) {
 
 #pragma mark - Minimal styling
 
-// Palette (DY778): pale backdrop, white cards, system-teal accent.
+// Palette (user HTML): #F4F5F7 backdrop, white cards, #1F6B52 accent.
 static UIColor *DYLiteAccentColor(void) {
-    return [UIColor colorWithRed:0.188 green:0.690 blue:0.780 alpha:1.0]; // systemTeal
+    return [UIColor colorWithRed:0.122 green:0.420 blue:0.322 alpha:1.0]; // #1F6B52
 }
-/// Blue for text accents.
+/// Dark ink for icons / bar tint.
 static UIColor *DYLiteAccentDeepColor(void) {
-    return [UIColor colorWithRed:0.000 green:0.478 blue:1.000 alpha:1.0];
+    return [UIColor colorWithRed:0.067 green:0.067 blue:0.067 alpha:1.0]; // #111111
 }
 static UIColor *DYLiteBaseColor(void) {
-    return [UIColor colorWithRed:0.951 green:0.965 blue:0.966 alpha:1.0]; // DY778 light backdrop
+    return [UIColor colorWithRed:0.957 green:0.961 blue:0.969 alpha:1.0]; // #F4F5F7
 }
 static UIColor *DYLiteTextPrimaryColor(void) {
     return [UIColor colorWithRed:0.067 green:0.067 blue:0.067 alpha:1.0]; // #111111
 }
 static UIColor *DYLiteTextSecondaryColor(void) {
-    return [UIColor colorWithRed:0.557 green:0.557 blue:0.576 alpha:1.0]; // #8E8E93
+    return [UIColor colorWithRed:0.373 green:0.404 blue:0.447 alpha:1.0]; // #5F6772
+}
+/// 36pt #F1F2F5 rounded tile with a centred dark-grey symbol (HTML .ic).
+static UIImage *DYLiteTileIcon(NSString *symbolName) {
+    CGSize size = CGSizeMake(36.0, 36.0);
+    UIGraphicsBeginImageContextWithOptions(size, NO, 0.0);
+    UIColor *tile = [UIColor colorWithRed:0.945 green:0.949 blue:0.961 alpha:1.0]; // #F1F2F5
+    [tile setFill];
+    [[UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, 36, 36)
+                                cornerRadius:10.0] fill];
+    if (@available(iOS 13.0, *)) {
+        UIImageSymbolConfiguration *configuration =
+            [UIImageSymbolConfiguration configurationWithPointSize:17.0
+                                                            weight:UIImageSymbolWeightRegular];
+        UIImage *symbol = [UIImage systemImageNamed:symbolName
+                                  withConfiguration:configuration];
+        symbol = [symbol imageWithTintColor:
+            [UIColor colorWithRed:0.169 green:0.184 blue:0.212 alpha:1.0] // #2B2F36
+                              renderingMode:UIImageRenderingModeAlwaysOriginal];
+        CGRect rect = CGRectMake((36.0 - symbol.size.width) / 2.0,
+                                 (36.0 - symbol.size.height) / 2.0,
+                                 symbol.size.width, symbol.size.height);
+        [symbol drawInRect:rect];
+    }
+    UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return [image imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+}
+/// Tag pill + chevron accessory (HTML .tag/.ch); tag may be nil.
+static UIView *DYLiteTagChevronAccessory(NSString *tag) {
+    UILabel *chevron = [[UILabel alloc] init];
+    chevron.text = @"›";
+    chevron.font = [UIFont systemFontOfSize:20.0 weight:UIFontWeightRegular];
+    chevron.textColor = [UIColor colorWithRed:0.702 green:0.722 blue:0.757 alpha:1.0]; // #B3B8C1
+    [chevron sizeToFit];
+    if (!tag.length) return chevron;
+    UILabel *pill = [[UILabel alloc] init];
+    pill.text = [NSString stringWithFormat:@"  %@  ", tag];
+    pill.font = [UIFont systemFontOfSize:12.0];
+    pill.textColor = [UIColor colorWithRed:0.310 green:0.341 blue:0.384 alpha:1.0]; // #4F5762
+    pill.backgroundColor = [UIColor colorWithRed:0.933 green:0.941 blue:0.953 alpha:1.0]; // #EEF0F3
+    pill.layer.cornerRadius = 10.0;
+    pill.clipsToBounds = YES;
+    pill.textAlignment = NSTextAlignmentCenter;
+    [pill sizeToFit];
+    pill.frame = CGRectMake(0, 0, CGRectGetWidth(pill.frame) + 4.0, 20.0);
+    UIView *container = [[UIView alloc] initWithFrame:
+        CGRectMake(0, 0, CGRectGetWidth(pill.frame) + 8.0 + CGRectGetWidth(chevron.frame), 20.0)];
+    pill.center = CGPointMake(CGRectGetWidth(pill.frame) / 2.0, 10.0);
+    chevron.center = CGPointMake(CGRectGetWidth(container.frame) - CGRectGetWidth(chevron.frame) / 2.0, 10.0);
+    [container addSubview:pill];
+    [container addSubview:chevron];
+    return container;
 }
 static UIColor *DYLiteTextTertiaryColor(void) {
     return [UIColor colorWithRed:0.780 green:0.780 blue:0.800 alpha:1.0]; // #C7C7CC
 }
 
-static const CGFloat kDYLiteCardCornerRadius = 16.0;
+static const CGFloat kDYLiteCardCornerRadius = 22.0; // HTML .card
 static const CGFloat kDYLiteHeroCornerRadius = 20.0;
-static const CGFloat kDYLiteHeroHeight = 228.0; // centred profile + search header
+static const CGFloat kDYLiteHeroHeight = 300.0; // back + profile + pill search (HTML)
 
 /// Plain light-grey backdrop (kept as a view so layout code is unchanged).
 @interface DYLiteBackdropView : UIView
@@ -830,7 +883,7 @@ static void DYLiteStyleHeaderFooterView(UIView *view, BOOL isHeader) {
     UILabel *label = headerFooter.textLabel;
     if (isHeader) {
         label.textColor = DYLiteTextSecondaryColor();
-        label.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightSemibold];
+        label.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightRegular]; // HTML .gt
     } else {
         label.textColor = DYLiteTextSecondaryColor();
         label.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightRegular];
@@ -895,7 +948,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
         }
         self.selectedBackgroundView = selected;
         _separatorView = [[UIView alloc] init];
-        _separatorView.backgroundColor = [UIColor colorWithRed:0.898 green:0.898 blue:0.918 alpha:1.0]; // #E5E5EA
+        _separatorView.backgroundColor = [UIColor colorWithRed:0.925 green:0.933 blue:0.945 alpha:1.0]; // #ECEEF1
         _separatorView.userInteractionEnabled = NO;
         [self addSubview:_separatorView];
         self.textLabel.textColor = DYLiteTextPrimaryColor();
@@ -932,9 +985,9 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     self.backgroundView.frame = self.bounds;
     self.selectedBackgroundView.frame = self.bounds;
     CGFloat hairline = 1.0 / MAX([UIScreen mainScreen].scale, 1.0);
-    _separatorView.frame = CGRectMake(20.0, CGRectGetHeight(self.bounds) - hairline,
-                                      MAX(CGRectGetWidth(self.bounds) - 40.0, 0.0),
-                                      hairline);
+    _separatorView.frame = CGRectMake(64.0, CGRectGetHeight(self.bounds) - hairline,
+                                      MAX(CGRectGetWidth(self.bounds) - 64.0, 0.0),
+                                      hairline); // HTML row separator inset
     [self bringSubviewToFront:_separatorView];
 }
 
@@ -1271,7 +1324,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 
 #pragma mark - Root settings page
 
-@interface DYLiteSettingsViewController () <UITableViewDataSource, UITableViewDelegate, UISearchBarDelegate>
+@interface DYLiteSettingsViewController () <UITableViewDataSource, UITableViewDelegate, UITextFieldDelegate>
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) DYLiteBackdropView *backdropView;
 @property (nonatomic, strong) UIView *heroView;
@@ -1283,7 +1336,8 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 @property (nonatomic, strong) UILabel *profileBioLabel;
 @property (nonatomic, strong) UIView *profileSkeletonView;
 @property (nonatomic, assign) NSUInteger profileLoadGeneration;
-@property (nonatomic, strong) UISearchBar *featureSearch;
+@property (nonatomic, strong) UITextField *featureSearch;
+@property (nonatomic, strong) UIView *authDotView;
 @property (nonatomic, copy) NSString *featureQuery;
 @end
 
@@ -1388,6 +1442,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     DYLiteStyleNavigationBar(self);
+    [self.navigationController setNavigationBarHidden:YES animated:animated];
     [self.heroFlowBorderView startAnimating];
     [self refreshAuthUI];
     [self.tableView reloadData];
@@ -1402,6 +1457,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 
 - (void)viewWillDisappear:(BOOL)animated {
     [super viewWillDisappear:animated];
+    [self.navigationController setNavigationBarHidden:NO animated:animated];
     [self.heroFlowBorderView stopAnimating];
 }
 
@@ -1528,11 +1584,34 @@ static id DYLiteCurrentLoginUser(void) {
     container.opaque = YES;
     container.clipsToBounds = YES;
 
+    // HTML .back: white 44pt circle, dark chevron.
+    UIButton *backButton = [UIButton buttonWithType:UIButtonTypeCustom];
+    backButton.backgroundColor = [UIColor whiteColor];
+    backButton.layer.cornerRadius = 22.0;
+    backButton.accessibilityLabel = @"返回";
+    if (@available(iOS 13.0, *)) {
+        UIImageSymbolConfiguration *configuration =
+            [UIImageSymbolConfiguration configurationWithPointSize:15.0
+                                                            weight:UIImageSymbolWeightSemibold];
+        [backButton setImage:[[UIImage systemImageNamed:@"chevron.left"
+                                       withConfiguration:configuration]
+                              imageWithTintColor:DYLiteTextPrimaryColor()
+                                   renderingMode:UIImageRenderingModeAlwaysOriginal]
+                    forState:UIControlStateNormal];
+    }
+    [backButton addTarget:self action:@selector(closeTapped)
+         forControlEvents:UIControlEventTouchUpInside];
+    backButton.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:backButton];
+
     UIImageView *avatar = [[UIImageView alloc] init];
     avatar.contentMode = UIViewContentModeScaleAspectFill;
-    avatar.backgroundColor = [UIColor colorWithRed:0.867 green:0.867 blue:0.878 alpha:1.0];
-    avatar.tintColor = DYLiteTextSecondaryColor();
-    avatar.layer.cornerRadius = 36.0;
+    avatar.backgroundColor = [UIColor colorWithRed:0.902 green:0.910 blue:0.925 alpha:1.0]; // #E6E8EC
+    avatar.tintColor = [UIColor colorWithRed:0.541 green:0.569 blue:0.612 alpha:1.0]; // #8A919C
+    avatar.layer.cornerRadius = 42.0;
+    avatar.layer.borderWidth = 1.0;
+    avatar.layer.borderColor =
+        [UIColor colorWithRed:0.835 green:0.847 blue:0.867 alpha:1.0].CGColor; // #D5D8DD
     avatar.clipsToBounds = YES;
     avatar.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:avatar];
@@ -1541,7 +1620,7 @@ static id DYLiteCurrentLoginUser(void) {
     UILabel *nameLabel = [[UILabel alloc] init];
     nameLabel.textAlignment = NSTextAlignmentCenter;
     nameLabel.textColor = DYLiteTextPrimaryColor();
-    nameLabel.font = [UIFont systemFontOfSize:20.0 weight:UIFontWeightSemibold];
+    nameLabel.font = [UIFont systemFontOfSize:22.0 weight:UIFontWeightBold]; // HTML .nick
     nameLabel.numberOfLines = 1;
     nameLabel.lineBreakMode = NSLineBreakByTruncatingTail;
     nameLabel.adjustsFontSizeToFitWidth = YES;
@@ -1553,35 +1632,30 @@ static id DYLiteCurrentLoginUser(void) {
     UILabel *idLabel = [[UILabel alloc] init];
     idLabel.textAlignment = NSTextAlignmentCenter;
     idLabel.textColor = DYLiteTextSecondaryColor();
-    idLabel.font = [UIFont systemFontOfSize:13.0];
+    idLabel.font = [UIFont systemFontOfSize:14.0]; // HTML .uid
     idLabel.numberOfLines = 1;
     idLabel.lineBreakMode = NSLineBreakByTruncatingTail;
     idLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:idLabel];
     self.profileIDLabel = idLabel;
 
-    UILabel *bioLabel = [[UILabel alloc] init];
-    bioLabel.textAlignment = NSTextAlignmentCenter;
-    bioLabel.textColor = DYLiteTextSecondaryColor();
-    bioLabel.font = [UIFont systemFontOfSize:13.0];
-    bioLabel.numberOfLines = 1;
-    bioLabel.lineBreakMode = NSLineBreakByTruncatingTail;
-    bioLabel.translatesAutoresizingMaskIntoConstraints = NO;
-    [container addSubview:bioLabel];
-    self.profileBioLabel = bioLabel;
+    // HTML .auth: 7pt dot + 13pt status line.
+    UIView *authDot = [[UIView alloc] init];
+    authDot.layer.cornerRadius = 3.5;
+    authDot.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:authDot];
+    self.authDotView = authDot;
 
     UILabel *authLabel = [[UILabel alloc] init];
-    authLabel.textAlignment = NSTextAlignmentCenter;
-    authLabel.textColor = DYLiteTextSecondaryColor();
-    authLabel.font = [UIFont systemFontOfSize:12.0];
+    authLabel.textAlignment = NSTextAlignmentLeft;
+    authLabel.font = [UIFont systemFontOfSize:13.0];
     authLabel.numberOfLines = 1;
     authLabel.lineBreakMode = NSLineBreakByTruncatingTail;
     authLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:authLabel];
     self.authPillLabel = authLabel;
 
-    // Loading skeleton: grey blocks over avatar/name/id while the host
-    // account model resolves; removed on success, logged-out or timeout.
+    // Loading skeleton over avatar/name/id while the host account resolves.
     UIView *skeleton = [[UIView alloc] init];
     skeleton.userInteractionEnabled = NO;
     skeleton.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1590,7 +1664,7 @@ static id DYLiteCurrentLoginUser(void) {
     UIColor *skeletonColor = [UIColor colorWithRed:0.867 green:0.867 blue:0.878 alpha:1.0];
     UIView *skeletonAvatar = [[UIView alloc] init];
     skeletonAvatar.backgroundColor = skeletonColor;
-    skeletonAvatar.layer.cornerRadius = 36.0;
+    skeletonAvatar.layer.cornerRadius = 42.0;
     skeletonAvatar.translatesAutoresizingMaskIntoConstraints = NO;
     [skeleton addSubview:skeletonAvatar];
     UIView *skeletonName = [[UIView alloc] init];
@@ -1604,56 +1678,100 @@ static id DYLiteCurrentLoginUser(void) {
     skeletonID.translatesAutoresizingMaskIntoConstraints = NO;
     [skeleton addSubview:skeletonID];
 
-    self.featureSearch = [[UISearchBar alloc] init];
-    self.featureSearch.searchBarStyle = UISearchBarStyleMinimal;
-    self.featureSearch.placeholder = @"搜索功能，例如：撤回、福袋、点赞";
-    self.featureSearch.accessibilityLabel = @"搜索DYLite具体功能";
-    self.featureSearch.delegate = self;
-    self.featureSearch.autocapitalizationType = UITextAutocapitalizationTypeNone;
-    self.featureSearch.translatesAutoresizingMaskIntoConstraints = NO;
-    [container addSubview:self.featureSearch];
+    // HTML .search: white pill, magnifier, 搜索设置项.
+    UIView *searchPill = [[UIView alloc] init];
+    searchPill.backgroundColor = [UIColor whiteColor];
+    searchPill.layer.cornerRadius = 22.0;
+    searchPill.layer.shadowColor =
+        [UIColor colorWithRed:0.067 green:0.094 blue:0.153 alpha:1.0].CGColor;
+    searchPill.layer.shadowOpacity = 0.05;
+    searchPill.layer.shadowRadius = 3.0;
+    searchPill.layer.shadowOffset = CGSizeMake(0.0, 1.0);
+    searchPill.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:searchPill];
+
+    UIImageView *searchIcon = [[UIImageView alloc] init];
+    searchIcon.tintColor = [UIColor colorWithRed:0.420 green:0.447 blue:0.490 alpha:1.0]; // #6B727D
+    searchIcon.contentMode = UIViewContentModeCenter;
+    if (@available(iOS 13.0, *)) {
+        UIImageSymbolConfiguration *configuration =
+            [UIImageSymbolConfiguration configurationWithPointSize:15.0
+                                                            weight:UIImageSymbolWeightRegular];
+        searchIcon.image = [UIImage systemImageNamed:@"magnifyingglass"
+                                   withConfiguration:configuration];
+    }
+    searchIcon.translatesAutoresizingMaskIntoConstraints = NO;
+    [searchPill addSubview:searchIcon];
+
+    UITextField *searchField = [[UITextField alloc] init];
+    searchField.placeholder = @"搜索设置项";
+    searchField.font = [UIFont systemFontOfSize:16.0];
+    searchField.textColor = DYLiteTextPrimaryColor();
+    searchField.accessibilityLabel = @"搜索DYLite具体功能";
+    searchField.autocapitalizationType = UITextAutocapitalizationTypeNone;
+    searchField.autocorrectionType = UITextAutocorrectionTypeNo;
+    searchField.returnKeyType = UIReturnKeySearch;
+    searchField.clearButtonMode = UITextFieldViewModeWhileEditing;
+    searchField.delegate = self;
+    [searchField addTarget:self action:@selector(featureSearchChanged:)
+          forControlEvents:UIControlEventEditingChanged];
+    searchField.translatesAutoresizingMaskIntoConstraints = NO;
+    [searchPill addSubview:searchField];
+    self.featureSearch = searchField;
 
     [NSLayoutConstraint activateConstraints:@[
+        [backButton.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16.0],
+        [backButton.topAnchor constraintEqualToAnchor:container.topAnchor constant:8.0],
+        [backButton.widthAnchor constraintEqualToConstant:44.0],
+        [backButton.heightAnchor constraintEqualToConstant:44.0],
         [avatar.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
-        [avatar.topAnchor constraintEqualToAnchor:container.topAnchor constant:16.0],
-        [avatar.widthAnchor constraintEqualToConstant:72.0],
-        [avatar.heightAnchor constraintEqualToConstant:72.0],
+        [avatar.topAnchor constraintEqualToAnchor:backButton.bottomAnchor constant:8.0],
+        [avatar.widthAnchor constraintEqualToConstant:84.0],
+        [avatar.heightAnchor constraintEqualToConstant:84.0],
         [nameLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
-        [nameLabel.topAnchor constraintEqualToAnchor:avatar.bottomAnchor constant:10.0],
+        [nameLabel.topAnchor constraintEqualToAnchor:avatar.bottomAnchor constant:12.0],
         [nameLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:24.0],
         [nameLabel.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-24.0],
         [idLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
-        [idLabel.topAnchor constraintEqualToAnchor:nameLabel.bottomAnchor constant:3.0],
+        [idLabel.topAnchor constraintEqualToAnchor:nameLabel.bottomAnchor constant:2.0],
         [idLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:24.0],
         [idLabel.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-24.0],
-        [bioLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
-        [bioLabel.topAnchor constraintEqualToAnchor:idLabel.bottomAnchor constant:3.0],
-        [bioLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:24.0],
-        [bioLabel.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-24.0],
-        [authLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
-        [authLabel.topAnchor constraintEqualToAnchor:bioLabel.bottomAnchor constant:3.0],
-        [authLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:24.0],
+        [authLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor constant:7.0],
+        [authLabel.topAnchor constraintEqualToAnchor:idLabel.bottomAnchor constant:6.0],
+        [authLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:32.0],
         [authLabel.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-24.0],
+        [authDot.trailingAnchor constraintEqualToAnchor:authLabel.leadingAnchor constant:-6.0],
+        [authDot.centerYAnchor constraintEqualToAnchor:authLabel.centerYAnchor],
+        [authDot.widthAnchor constraintEqualToConstant:7.0],
+        [authDot.heightAnchor constraintEqualToConstant:7.0],
         [skeleton.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
         [skeleton.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
         [skeleton.topAnchor constraintEqualToAnchor:container.topAnchor],
         [skeleton.bottomAnchor constraintEqualToAnchor:authLabel.bottomAnchor],
         [skeletonAvatar.centerXAnchor constraintEqualToAnchor:skeleton.centerXAnchor],
-        [skeletonAvatar.topAnchor constraintEqualToAnchor:skeleton.topAnchor constant:16.0],
-        [skeletonAvatar.widthAnchor constraintEqualToConstant:72.0],
-        [skeletonAvatar.heightAnchor constraintEqualToConstant:72.0],
+        [skeletonAvatar.topAnchor constraintEqualToAnchor:avatar.topAnchor],
+        [skeletonAvatar.widthAnchor constraintEqualToConstant:84.0],
+        [skeletonAvatar.heightAnchor constraintEqualToConstant:84.0],
         [skeletonName.centerXAnchor constraintEqualToAnchor:skeleton.centerXAnchor],
-        [skeletonName.topAnchor constraintEqualToAnchor:skeletonAvatar.bottomAnchor constant:12.0],
+        [skeletonName.topAnchor constraintEqualToAnchor:skeletonAvatar.bottomAnchor constant:14.0],
         [skeletonName.widthAnchor constraintEqualToConstant:120.0],
         [skeletonName.heightAnchor constraintEqualToConstant:16.0],
         [skeletonID.centerXAnchor constraintEqualToAnchor:skeleton.centerXAnchor],
         [skeletonID.topAnchor constraintEqualToAnchor:skeletonName.bottomAnchor constant:8.0],
         [skeletonID.widthAnchor constraintEqualToConstant:160.0],
         [skeletonID.heightAnchor constraintEqualToConstant:12.0],
-        [self.featureSearch.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:8.0],
-        [self.featureSearch.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-8.0],
-        [self.featureSearch.topAnchor constraintEqualToAnchor:authLabel.bottomAnchor constant:6.0],
-        [self.featureSearch.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-6.0],
+        [searchPill.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16.0],
+        [searchPill.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16.0],
+        [searchPill.topAnchor constraintEqualToAnchor:authLabel.bottomAnchor constant:20.0],
+        [searchPill.heightAnchor constraintEqualToConstant:44.0],
+        [searchPill.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-4.0],
+        [searchIcon.leadingAnchor constraintEqualToAnchor:searchPill.leadingAnchor constant:16.0],
+        [searchIcon.centerYAnchor constraintEqualToAnchor:searchPill.centerYAnchor],
+        [searchIcon.widthAnchor constraintEqualToConstant:18.0],
+        [searchField.leadingAnchor constraintEqualToAnchor:searchIcon.trailingAnchor constant:8.0],
+        [searchField.trailingAnchor constraintEqualToAnchor:searchPill.trailingAnchor constant:-16.0],
+        [searchField.topAnchor constraintEqualToAnchor:searchPill.topAnchor],
+        [searchField.bottomAnchor constraintEqualToAnchor:searchPill.bottomAnchor],
     ]];
     [self refreshAuthUI];
     [self loadCurrentAccountProfile];
@@ -1662,7 +1780,15 @@ static id DYLiteCurrentLoginUser(void) {
 
 - (void)refreshAuthUI {
     BOOL authorized = [DYLiteAuth isAuthorized];
-    self.authPillLabel.text = authorized ? @"已授权 · 已关注作者" : @"未授权 · 关注作者解锁";
+    self.authDotView.backgroundColor = authorized
+        ? DYLiteAccentColor()
+        : [UIColor colorWithRed:0.702 green:0.722 blue:0.757 alpha:1.0];
+    self.authPillLabel.text = authorized
+        ? @"已授权 · v1.0.0"
+        : @"未授权 · 关注作者解锁 · v1.0.0";
+    self.authPillLabel.textColor = authorized
+        ? DYLiteAccentColor()
+        : DYLiteTextSecondaryColor();
 }
 
 - (void)finishProfileLoading {
@@ -1686,7 +1812,7 @@ static id DYLiteCurrentLoginUser(void) {
                     withConfiguration:configuration];
     }
     self.profileNameLabel.text = @"未登录";
-    self.profileIDLabel.text = @"登录抖音后显示账号信息";
+    self.profileIDLabel.text = @"登录抖音后显示";
     self.profileBioLabel.text = @"";
     [self finishProfileLoading];
 }
@@ -1740,7 +1866,7 @@ static id DYLiteCurrentLoginUser(void) {
             }
             strongSelf.profileNameLabel.text = nickname.length ? nickname : @"抖音用户";
             strongSelf.profileIDLabel.text = douyinID.length
-                ? [NSString stringWithFormat:@"抖音号 %@", douyinID]
+                ? douyinID
                 : @"抖音号未设置";
             strongSelf.profileBioLabel.text = bio ?: @"";
             [strongSelf finishProfileLoading];
@@ -1819,16 +1945,18 @@ static id DYLiteCurrentLoginUser(void) {
     return result;
 }
 
-- (void)searchBar:(UISearchBar *)bar textDidChange:(NSString *)text {
-    self.featureQuery = text;
+- (void)featureSearchChanged:(UITextField *)field {
+    self.featureQuery = field.text;
     [self.tableView reloadData];
 }
-- (void)searchBarTextDidBeginEditing:(UISearchBar *)bar { [bar setShowsCancelButton:YES animated:YES]; }
-- (void)searchBarSearchButtonClicked:(UISearchBar *)bar { [bar resignFirstResponder]; }
-- (void)searchBarCancelButtonClicked:(UISearchBar *)bar {
-    bar.text = @""; self.featureQuery = nil;
-    [bar resignFirstResponder]; [bar setShowsCancelButton:NO animated:YES];
+- (BOOL)textFieldShouldReturn:(UITextField *)field {
+    [field resignFirstResponder];
+    return YES;
+}
+- (BOOL)textFieldShouldClear:(UITextField *)field {
+    self.featureQuery = nil;
     [self.tableView reloadData];
+    return YES;
 }
 
 #pragma mark Data source
@@ -1841,9 +1969,10 @@ static id DYLiteCurrentLoginUser(void) {
 - (NSArray<NSDictionary *> *)rootSections {
     NSUInteger groupCount = DYLiteAllGroups().count;
     NSArray<NSDictionary *> *specs = @[
-        @{@"title": @"常用功能",
-          @"footer": @"设置即时生效，点按分组进入子页调整。",
-          @"location": @0, @"length": @4},
+        @{@"title": @"视觉与美化", @"footer": @"", @"location": @0, @"length": @1},
+        @{@"title": @"工具与下载", @"footer": @"", @"location": @1, @"length": @1},
+        @{@"title": @"净化", @"footer": @"", @"location": @2, @"length": @1},
+        @{@"title": @"服务", @"footer": @"", @"location": @3, @"length": @1},
         @{@"title": @"直播、媒体与播放",
           @"footer": @"",
           @"location": @4, @"length": @3},
@@ -1931,16 +2060,16 @@ static id DYLiteCurrentLoginUser(void) {
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-    return [self groupForIndexPath:indexPath] ? 66.0 : 62.0;
+    return 52.0; // HTML .row
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
     DYLiteGlassCell *cell = (DYLiteGlassCell *)[tableView dequeueReusableCellWithIdentifier:@"DYLiteCell"
                                                             forIndexPath:indexPath];
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-    cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-    cell.textLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleBody];
-    cell.detailTextLabel.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    cell.accessoryType = UITableViewCellAccessoryNone;
+    cell.textLabel.font = [UIFont systemFontOfSize:16.0]; // HTML .t
+    cell.detailTextLabel.text = nil;
     [cell applyCardPositionForRow:indexPath.row
                             count:[self tableView:tableView
                           numberOfRowsInSection:indexPath.section]];
@@ -1955,9 +2084,6 @@ static id DYLiteCurrentLoginUser(void) {
                 if (DYLBool(item.key, item.defaultBool)) onCount++;
             }
         }
-        cell.detailTextLabel.text = switchCount
-            ? [NSString stringWithFormat:@"已开启 %lu 项 · %@", (unsigned long)onCount, group.subtitle ?: @""]
-            : group.subtitle;
         if (self.featureQuery.length) {
             for (DYLiteItem *item in group.items) {
                 if ([(item.title ?: @"") rangeOfString:self.featureQuery options:NSCaseInsensitiveSearch].location != NSNotFound) {
@@ -1966,30 +2092,16 @@ static id DYLiteCurrentLoginUser(void) {
                 }
             }
         }
-        cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(17, 20, 17, 16);
-        if (@available(iOS 13.0, *)) {
-            UIImageSymbolConfiguration *configuration =
-                [UIImageSymbolConfiguration configurationWithPointSize:17.0
-                                                                weight:UIImageSymbolWeightRegular];
-            cell.imageView.image = [UIImage systemImageNamed:group.symbolName
-                                           withConfiguration:configuration];
-            cell.imageView.tintColor = DYLiteTextSecondaryColor();
-        }
+        cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(8, 16, 8, 16);
+        cell.imageView.image = DYLiteTileIcon(group.symbolName);
+        cell.accessoryView = DYLiteTagChevronAccessory(
+            onCount ? [NSString stringWithFormat:@"已开启 %lu", (unsigned long)onCount] : nil);
     } else {
         BOOL authorized = [DYLiteAuth isAuthorized];
         cell.textLabel.text = [DYLiteAuth authRowTitle];
-        cell.detailTextLabel.text = authorized
-            ? @"全部功能已解锁 · 点击重新校验"
-            : @"点击关注作者，解锁全部功能";
-        if (@available(iOS 13.0, *)) {
-            UIImageSymbolConfiguration *configuration =
-                [UIImageSymbolConfiguration configurationWithPointSize:17.0
-                                                                weight:UIImageSymbolWeightRegular];
-            cell.imageView.image = [UIImage systemImageNamed:
-                authorized ? @"checkmark.shield.fill" : @"person.badge.plus"
-                                           withConfiguration:configuration];
-            cell.imageView.tintColor = DYLiteTextSecondaryColor();
-        }
+        cell.imageView.image = DYLiteTileIcon(
+            authorized ? @"checkmark.shield" : @"person.badge.plus");
+        cell.accessoryView = DYLiteTagChevronAccessory(@"v1.0.0");
     }
     return cell;
 }
