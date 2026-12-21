@@ -10,7 +10,7 @@
 #import <objc/runtime.h>
 #import <dlfcn.h>
 
-#define K(n) (@"gap.cards." n)
+static NSString *K(NSString *n){return [@"gap.cards." stringByAppendingString:n];}
 static BOOL B(NSString *k) { return DYLBool(K(k), NO); }
 static double D(NSString *k, double d) { return DYLDouble(K(k), d); }
 static NSString *S(NSString *k) { return DYLString(K(k)) ?: @""; }
@@ -225,7 +225,7 @@ static void GCRefreshOverlays(void) {
             gBoard.userInteractionEnabled = B(@"board.flip");
             if (B(@"board.flip"))
                 [gBoard addGestureRecognizer:[[UITapGestureRecognizer alloc]
-                    initWithTarget:[NSClassFromString(@"DYLiteGapCardsHub") shared]
+                    initWithTarget:[(id)NSClassFromString(@"DYLiteGapCardsHub") shared]
                             action:@selector(boardTapped:)]];
             [win addSubview:gBoard];
         }
@@ -286,7 +286,7 @@ static void GCRefreshOverlays(void) {
             l.frame = CGRectMake(12, 8, 176, 36);
             [gMusicCard addSubview:l];
             [gMusicCard addGestureRecognizer:[[UITapGestureRecognizer alloc]
-                initWithTarget:[NSClassFromString(@"DYLiteGapCardsHub") shared]
+                initWithTarget:[(id)NSClassFromString(@"DYLiteGapCardsHub") shared]
                         action:@selector(musicCardTapped:)]];
             [win addSubview:gMusicCard];
         }

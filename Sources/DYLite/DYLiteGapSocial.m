@@ -11,7 +11,7 @@
 
 #pragma mark - Keys
 
-#define K(name) (@"gap.social." name)
+static NSString *K(NSString *name){return [@"gap.social." stringByAppendingString:name];}
 static NSString *const kSortModes   = K("comment.sortModes");
 static NSString *const kBluePresets = K("comment.bluePresets");
 static NSString *const kBlueMark    = K("comment.blueMark");
