@@ -31,6 +31,15 @@
 #import "DYLiteServices.h"
 #import "DYLiteLive.h"
 #import "DYLiteDownload.h"
+#import "DYLiteExtraKiller.h"
+#import "DYLiteExtraIns.h"
+#import "DYLiteExtraDYYY.h"
+#import "DYLiteExtraTools.h"
+#import "DYLiteExtraVisual.h"
+#import "DYLiteExtraMedia.h"
+#import "DYLiteExtraLive.h"
+#import "DYLiteExtraSocial.h"
+#import "DYLiteExtraPlayback.h"
 
 static NSString * const kDYLSettingsIdentifier = @"DYLite.Settings";
 static const NSInteger kDYLSettingsCellType = 26;
@@ -652,6 +661,15 @@ static void DYLiteInstallEntry(void) {
     DYLRegisterFeatureInstaller(@"services", ^{ DYLiteServicesInstall(); });
     DYLRegisterFeatureInstaller(@"live", ^{ DYLiteLiveInstall(); });
     DYLRegisterFeatureInstaller(@"download", ^{ [DYLiteDownload install]; });
+    DYLRegisterFeatureInstaller(@"extraKiller", ^{ DYLiteExtraKillerInstall(); });
+    DYLRegisterFeatureInstaller(@"extraIns", ^{ DYLiteExtraInsInstall(); });
+    DYLRegisterFeatureInstaller(@"extraDYYY", ^{ DYLiteExtraDYYYInstall(); });
+    DYLRegisterFeatureInstaller(@"extraTools", ^{ DYLiteExtraToolsInstall(); });
+    DYLRegisterFeatureInstaller(@"extraVisual", ^{ DYLiteExtraVisualInstall(); });
+    DYLRegisterFeatureInstaller(@"extraMedia", ^{ DYLiteExtraMediaInstall(); });
+    DYLRegisterFeatureInstaller(@"extraLive", ^{ DYLiteExtraLiveInstall(); });
+    DYLRegisterFeatureInstaller(@"extraSocial", ^{ DYLiteExtraSocialInstall(); });
+    DYLRegisterFeatureInstaller(@"extraPlayback", ^{ DYLiteExtraPlaybackInstall(); });
     @autoreleasepool {
         if (DYLiteIsHostApp()) {
             DYLiteInstallEntry();

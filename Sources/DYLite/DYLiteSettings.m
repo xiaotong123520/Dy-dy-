@@ -141,6 +141,342 @@ static NSArray<DYLiteGroup *> *DYLiteAllGroups(void) {
                 [DYLiteItem switchItemWithKey:@"service.backup" title:@"配置备份"],
                 [DYLiteItem switchItemWithKey:@"service.feedback" title:@"反馈建议"],
             ]],
+            // ---- ExtraLive 直播/粉丝（DYLiteExtraLive.h，29 键）----
+            [DYLiteGroup groupWithTitle:@"直播补齐"
+                               subtitle:@"观看时长、隐藏干扰、提醒与粉丝"
+                             symbolName:@"play.tv"
+                                  items:@[
+                [DYLiteItem switchItemWithKey:@"extra.live.clock" title:@"观看时长胶囊"],  // 本次进入直播间起计时，可拖动
+                [DYLiteItem textItemWithKey:@"extra.live.clockPrefix" title:@"观看胶囊前缀"],  // 默认「观看」
+                [DYLiteItem sliderItemWithKey:@"extra.live.clockScale" title:@"观看胶囊缩放"
+                                          min:0.75 max:1.5 defaultValue:1],  // 钳制 0.75~1.5
+                [DYLiteItem textItemWithKey:@"extra.live.clockColor" title:@"观看胶囊文字颜色"],  // hex，默认 #FFFFFF
+                [DYLiteItem switchItemWithKey:@"extra.live.infoRecord" title:@"直播信息记录"],  // 在线/人气/点赞等可见文本快照
+                [DYLiteItem switchItemWithKey:@"extra.live.pkBar" title:@"PK 比分悬浮条"],  // 显示可见 PK/领先/落后文本
+                [DYLiteItem switchItemWithKey:@"extra.live.hidePK" title:@"隐藏 PK 条"],
+                [DYLiteItem switchItemWithKey:@"extra.live.hideSeat" title:@"隐藏连线席位区"],
+                [DYLiteItem switchItemWithKey:@"extra.live.hideEnterBanner" title:@"隐藏进房/欢迎横幅"],
+                [DYLiteItem switchItemWithKey:@"extra.live.hideLikeHeart" title:@"隐藏点赞飘心动画"],
+                [DYLiteItem switchItemWithKey:@"extra.live.hideShopping" title:@"隐藏购物/小黄车入口"],
+                [DYLiteItem switchItemWithKey:@"extra.live.hideFollowPrompt" title:@"隐藏关注引导"],
+                [DYLiteItem switchItemWithKey:@"extra.live.hideDanmaku" title:@"隐藏弹幕层"],  // 类名含 Danmaku/Barrage
+                [DYLiteItem switchItemWithKey:@"extra.live.commentFilter" title:@"直播评论关键词屏蔽"],  // 隐藏命中评论标签
+                [DYLiteItem textItemWithKey:@"extra.live.commentKeywords" title:@"直播评论屏蔽关键词"],  // 逗号/换行分隔
+                [DYLiteItem switchItemWithKey:@"extra.live.drawReminder" title:@"福袋/红包开奖倒计时提醒"],  // 只提醒，不参与
+                [DYLiteItem sliderItemWithKey:@"extra.live.drawWarnSeconds" title:@"开奖提前提醒秒数"
+                                          min:5 max:300 defaultValue:30],  // 钳制 5~300
+                [DYLiteItem switchItemWithKey:@"extra.live.bagRecord" title:@"福袋/红包出现台账"],  // 计数+最近记录，不参与
+                [DYLiteItem switchItemWithKey:@"extra.live.superBagReminder" title:@"超级/团购福袋提醒"],  // 只提醒，不参与
+                [DYLiteItem switchItemWithKey:@"extra.live.pointsReminder" title:@"直播积分任务提醒"],  // 只提醒，不自动领取
+                [DYLiteItem switchItemWithKey:@"extra.live.giftRecord" title:@"礼物文本台账"],  // 最近 20 条可见送礼文本
+                [DYLiteItem switchItemWithKey:@"extra.live.audienceRecord" title:@"观众/贡献榜快照"],  // 可见文本快照
+                [DYLiteItem switchItemWithKey:@"extra.live.roomHistory" title:@"直播间历史"],  // 时间+信息行，最近 30 条
+                [DYLiteItem switchItemWithKey:@"extra.live.fansBadge" title:@"粉丝灯牌/等级高亮"],
+                [DYLiteItem textItemWithKey:@"extra.live.fansColor" title:@"粉丝高亮颜色"],  // hex，默认 #FFD60A
+                [DYLiteItem switchItemWithKey:@"extra.live.fansLibraryHit" title:@"主播库命中提醒"],  // 进入库内主播直播间时提示
+                [DYLiteItem textItemWithKey:@"extra.live.fansLibrary" title:@"主播库昵称列表"],  // 逗号/换行分隔，本地
+                [DYLiteItem switchItemWithKey:@"extra.live.fansCheckin" title:@"粉丝团签到提醒"],  // 每日一次，只提醒手动签到
+                [DYLiteItem switchItemWithKey:@"extra.live.dock" title:@"直播工具悬浮入口"],  // 点开本地数据面板，可拖动
+            ]],
+
+            // ---- ExtraMedia 下载/媒体/音乐（DYLiteExtraMedia.h，20 键）----
+            [DYLiteGroup groupWithTitle:@"下载与媒体补齐"
+                               subtitle:@"图文、实况、分享栏、缓存与音乐定时"
+                             symbolName:@"arrow.down.circle"
+                                  items:@[
+                [DYLiteItem switchItemWithKey:@"extra.media.images" title:@"图文批量保存"],
+                [DYLiteItem switchItemWithKey:@"extra.media.livePhoto" title:@"实况配对保存"],
+                [DYLiteItem switchItemWithKey:@"extra.media.avatar" title:@"作者头像原图"],
+                [DYLiteItem switchItemWithKey:@"extra.media.infoCard" title:@"作品解析信息卡"],  // 作者/文案/时间/IP/统计点按复制等
+                [DYLiteItem switchItemWithKey:@"extra.media.shareMenu" title:@"分享栏按钮管理"],
+                [DYLiteItem textItemWithKey:@"extra.media.shareHidden" title:@"分享栏隐藏按钮"],  // 逗号分隔按钮名
+                [DYLiteItem textItemWithKey:@"extra.media.shareOrder" title:@"分享栏按钮顺序"],  // 逗号分隔期望顺序
+                [DYLiteItem switchItemWithKey:@"extra.media.hideCreateGroup" title:@"分享防误建群"],  // 隐藏建群入口
+                [DYLiteItem switchItemWithKey:@"extra.media.audioBoost" title:@"声音增强"],
+                [DYLiteItem sliderItemWithKey:@"extra.media.audioBoostPercent" title:@"声音增强百分比"
+                                          min:0 max:300 defaultValue:0],  // +30%…+300%；<30 视为未启用档位
+                [DYLiteItem switchItemWithKey:@"extra.media.backgroundMix" title:@"后台音频共播"],  // MixWithOthers
+                [DYLiteItem switchItemWithKey:@"extra.media.hideNowPlaying" title:@"屏蔽灵动岛/锁屏播放信息"],
+                [DYLiteItem switchItemWithKey:@"extra.media.cacheAuto" title:@"缓存自动整理"],  // 按容量/时间整理
+                [DYLiteItem switchItemWithKey:@"extra.media.cacheOnLaunch" title:@"启动时清理缓存"],
+                [DYLiteItem switchItemWithKey:@"extra.media.cacheOnReturn" title:@"回前台清理缓存"],
+                [DYLiteItem sliderItemWithKey:@"extra.media.cacheMaxMB" title:@"缓存容量上限(MB)"
+                                          min:0 max:5000 defaultValue:0],  // 0=不限
+                [DYLiteItem sliderItemWithKey:@"extra.media.cacheMaxAgeHours" title:@"缓存最长存放(小时)"
+                                          min:0 max:720 defaultValue:0],  // 0=不按时间
+                [DYLiteItem switchItemWithKey:@"extra.media.recordLong" title:@"延长拍摄"],  // 上限探针 99999 秒
+                [DYLiteItem switchItemWithKey:@"extra.media.musicSleep" title:@"音乐睡眠定时"],
+                [DYLiteItem sliderItemWithKey:@"extra.media.musicSleepMinutes" title:@"音乐睡眠分钟数"
+                                          min:0 max:180 defaultValue:0],  // 默认 0=不启动
+            ]],
+
+            // ---- ExtraPlayback 播放/信息流（DYLiteExtraPlayback.h，35 键）----
+            [DYLiteGroup groupWithTitle:@"播放与信息流补齐"
+                               subtitle:@"过滤、连播、手势、底栏与比例"
+                             symbolName:@"play.rectangle"
+                                  items:@[
+                [DYLiteItem switchItemWithKey:@"extra.play.lowLikes" title:@"推荐低赞过滤"],  // 自动跳过，可下滑回看
+                [DYLiteItem sliderItemWithKey:@"extra.play.lowLikesMin" title:@"低赞过滤最低点赞数"
+                                          min:0 max:10000 defaultValue:1000],  // <=0 时按 1000
+                [DYLiteItem switchItemWithKey:@"extra.play.suspectedAd" title:@"跳过疑似广告"],  // 启发式，自动跳过一次，可回看
+                [DYLiteItem switchItemWithKey:@"extra.play.seenFilter" title:@"不再推荐看过的视频"],  // 本机记录作品 ID
+                [DYLiteItem switchItemWithKey:@"extra.play.pauseAtEnd" title:@"播完自动暂停"],  // 连播开启时以连播优先
+                [DYLiteItem switchItemWithKey:@"extra.play.autoNextRecommend" title:@"自动播放·推荐页"],  // 播完切下一条
+                [DYLiteItem switchItemWithKey:@"extra.play.autoNextSearch" title:@"自动播放·搜索页"],
+                [DYLiteItem switchItemWithKey:@"extra.play.autoNextProfile" title:@"自动播放·个人主页"],
+                [DYLiteItem sliderItemWithKey:@"extra.play.liveCardStay" title:@"直播卡片停留时间(秒)"
+                                          min:0 max:15 defaultValue:0],  // 0=关，钳制 3~15
+                [DYLiteItem switchItemWithKey:@"extra.play.skipAdChapter" title:@"自动跳过广告章节"],  // 章节标题含「广告」
+                [DYLiteItem switchItemWithKey:@"extra.play.longPressSpeedOn" title:@"自定义长按倍速"],  // 总开关
+                [DYLiteItem sliderItemWithKey:@"extra.play.longPressSpeed" title:@"长按倍速速度"
+                                          min:1 max:3 defaultValue:2],  // <=0 按 2.0；tool.speed 优先
+                [DYLiteItem sliderItemWithKey:@"extra.play.volumeBoost" title:@"播放音量增强(%)"
+                                          min:100 max:300 defaultValue:100],  // 0/<=100=关，钳制 101~300
+                [DYLiteItem switchItemWithKey:@"extra.play.backgroundMix" title:@"后台音频共播"],  // 混音，不打断其他 App
+                [DYLiteItem switchItemWithKey:@"extra.play.hideNowPlaying" title:@"屏蔽灵动岛播放信息"],  // 锁屏同步隐藏
+                [DYLiteItem switchItemWithKey:@"extra.play.tagNoJump" title:@"文案标签禁止跳转搜索"],
+                [DYLiteItem switchItemWithKey:@"extra.play.homeRetapKeep" title:@"首页重按保留作品"],
+                [DYLiteItem switchItemWithKey:@"extra.play.disablePullRefresh" title:@"禁用下拉刷新推荐频道"],
+                [DYLiteItem switchItemWithKey:@"extra.play.singleColumn" title:@"首页保持单列"],  // 隐藏双列入口
+                [DYLiteItem switchItemWithKey:@"extra.play.noAutoLive" title:@"禁止自动进入直播"],  // 禁用进房提示点击，尽力而为
+                [DYLiteItem switchItemWithKey:@"extra.play.hideLiveEnter" title:@"隐藏进入直播提示"],
+                [DYLiteItem switchItemWithKey:@"extra.play.pinchLock" title:@"放大浏览时锁定作品"],  // 捏合期间禁止上下滑切条
+                [DYLiteItem sliderItemWithKey:@"extra.play.swipeTopMode" title:@"上半屏左滑模式"
+                                          min:0 max:2 defaultValue:0],  // 0=关 1=切换导航栏 2=进入作者主页
+                [DYLiteItem sliderItemWithKey:@"extra.play.swipeBottomMode" title:@"下半屏左滑模式"
+                                          min:0 max:2 defaultValue:0],  // 同上
+                [DYLiteItem switchItemWithKey:@"extra.play.fullscreen" title:@"全屏播放"],  // 隐藏底栏延伸画面
+                [DYLiteItem switchItemWithKey:@"extra.play.tabBarClear" title:@"底栏背景透明"],
+                [DYLiteItem switchItemWithKey:@"extra.play.hideTabBadge" title:@"隐藏底栏红点"],
+                [DYLiteItem switchItemWithKey:@"extra.play.tabTextHide" title:@"底栏文字隐身"],  // 仍可点击
+                [DYLiteItem textItemWithKey:@"extra.play.tabTextRename" title:@"底栏文字改名"],  // 格式「首页=主页,消息=私信」
+                [DYLiteItem switchItemWithKey:@"extra.play.scaleOn" title:@"播放界面比例"],  // 总开关
+                [DYLiteItem sliderItemWithKey:@"extra.play.scaleRight" title:@"右侧栏比例(%)"
+                                          min:50 max:150 defaultValue:100],  // 0/100=原始，钳制 50~150
+                [DYLiteItem sliderItemWithKey:@"extra.play.scaleNick" title:@"昵称比例(%)"
+                                          min:50 max:150 defaultValue:100],  // 同上
+                [DYLiteItem sliderItemWithKey:@"extra.play.scaleDesc" title:@"文案比例(%)"
+                                          min:50 max:150 defaultValue:100],  // 同上
+                [DYLiteItem switchItemWithKey:@"extra.play.blockViewHistory" title:@"阻止上传浏览记录"],  // 拦截相关 NSURLSession 请求，尽力而为
+                [DYLiteItem switchItemWithKey:@"extra.play.blockVisitor" title:@"禁止上传访客记录"],  // 同上
+            ]],
+
+            // ---- ExtraSocial 评论/聊天/社交（DYLiteExtraSocial.h，39 键）----
+            [DYLiteGroup groupWithTitle:@"评论聊天与社交补齐"
+                               subtitle:@"评论、聊天、主页与粉丝团"
+                             symbolName:@"bubble.left.and.bubble.right"
+                                  items:@[
+                [DYLiteItem switchItemWithKey:@"extra.social.comment.expand" title:@"长评论自动展开"],  // 自动点「展开」
+                [DYLiteItem switchItemWithKey:@"extra.social.comment.keywordFilter" title:@"评论关键词屏蔽"],  // 命中评论变淡
+                [DYLiteItem textItemWithKey:@"extra.social.comment.keywords" title:@"评论屏蔽关键词"],  // 逗号/换行分隔
+                [DYLiteItem switchItemWithKey:@"extra.social.comment.textStyle" title:@"评论文字样式"],  // 自定义字号/颜色
+                [DYLiteItem sliderItemWithKey:@"extra.social.comment.fontSize" title:@"评论字号"
+                                          min:10 max:24 defaultValue:15],  // 默认 15，范围 10~24
+                [DYLiteItem textItemWithKey:@"extra.social.comment.textColor" title:@"评论文字颜色"],  // hex，如 #333333
+                [DYLiteItem switchItemWithKey:@"extra.social.comment.sortList" title:@"评论按点赞排序按钮"],  // 手动按钮，只读排序已加载评论
+                [DYLiteItem switchItemWithKey:@"extra.social.comment.confirmLike" title:@"评论点赞/点踩前确认"],
+                [DYLiteItem switchItemWithKey:@"extra.social.comment.blueText" title:@"评论蓝字包裹按钮"],  // 手动包裹，绝不自动发送
+                [DYLiteItem textItemWithKey:@"extra.social.comment.blueMark" title:@"蓝字标记对"],  // 默认空
+                [DYLiteItem switchItemWithKey:@"extra.social.comment.ai" title:@"评论 AI 草稿按钮"],  // 手动生成，插入输入框不发送
+                [DYLiteItem textItemWithKey:@"extra.social.comment.aiEndpoint" title:@"评论 AI 接口地址"],  // OpenAI 兼容 base URL 或 /chat/completions
+// TODO(secure):                 [DYLiteItem textItemWithKey:@"extra.social.comment.aiKey" title:@"评论 AI API Key"],  // 明文 text 行会暴露 Key，加 secureTextEntry 行后再启用
+                [DYLiteItem textItemWithKey:@"extra.social.comment.aiModel" title:@"评论 AI 模型名"],
+                [DYLiteItem textItemWithKey:@"extra.social.comment.aiPersona" title:@"评论 AI 人设提示"],  // 可选
+                [DYLiteItem switchItemWithKey:@"extra.social.comment.draft" title:@"保留未发送评论草稿"],
+                [DYLiteItem switchItemWithKey:@"extra.social.comment.visibility" title:@"发评论后可见性提醒"],  // 提醒手动检查，不下结论
+                [DYLiteItem switchItemWithKey:@"extra.social.chat.timeLabel" title:@"聊天消息精确时间"],
+                [DYLiteItem switchItemWithKey:@"extra.social.chat.recallNotify" title:@"撤回消息提醒"],  // 基于既有 chat.recallArchive 数据
+                [DYLiteItem switchItemWithKey:@"extra.social.chat.recallArchiveUI" title:@"聊天内查看撤回存档按钮"],
+                [DYLiteItem switchItemWithKey:@"extra.social.chat.editHistory" title:@"保留消息编辑历史"],  // 本地保留可见消息旧版本
+                [DYLiteItem switchItemWithKey:@"extra.social.chat.retention" title:@"聊天文本本地存档"],  // 有上限，最新在前
+                [DYLiteItem switchItemWithKey:@"extra.social.chat.bubbleColor" title:@"聊天泡泡染色"],
+                [DYLiteItem textItemWithKey:@"extra.social.chat.bubbleHex" title:@"聊天泡泡颜色"],  // hex，默认 #DCEBFF
+                [DYLiteItem switchItemWithKey:@"extra.social.chat.sparkRename" title:@"火花标签本地改名"],
+                [DYLiteItem textItemWithKey:@"extra.social.chat.sparkOldName" title:@"火花原名"],  // 默认「火花」
+                [DYLiteItem textItemWithKey:@"extra.social.chat.sparkNewName" title:@"火花新名"],  // 替换文本
+                [DYLiteItem switchItemWithKey:@"extra.social.chat.newGroupMute" title:@"新群自动免打扰"],  // 见入群提示+免打扰开关时自动打开
+                [DYLiteItem switchItemWithKey:@"extra.social.chat.foldedNotify" title:@"折叠消息有人@我提醒"],  // 出现「[有人@我]」时 toast
+                [DYLiteItem switchItemWithKey:@"extra.social.chat.hideCreateGroup" title:@"隐藏分享建群并发送"],
+                [DYLiteItem switchItemWithKey:@"extra.social.social.confirmFollow" title:@"关注前确认"],
+                [DYLiteItem switchItemWithKey:@"extra.social.social.profilePrivacy" title:@"阻止主页访问记录上传"],  // 匹配 URL 任务不恢复
+                [DYLiteItem switchItemWithKey:@"extra.social.social.profileWorks" title:@"主页默认打开作品页"],
+                [DYLiteItem switchItemWithKey:@"extra.social.social.profileCopy" title:@"主页数字点按复制"],
+                [DYLiteItem switchItemWithKey:@"extra.social.social.fansBadge" title:@"粉丝团等级徽标"],  // 屏上找到才显示
+                [DYLiteItem switchItemWithKey:@"extra.social.fans.checkin" title:@"粉丝团签到"],  // 可见签到按钮每日自动点一次，否则只提醒
+                [DYLiteItem sliderItemWithKey:@"extra.social.fans.checkinHour" title:@"粉丝团签到小时"
+                                          min:0 max:23 defaultValue:9],  // 默认 9，范围 0~23
+                [DYLiteItem switchItemWithKey:@"extra.social.fans.followClear" title:@"关注清理预览"],  // 仅本地预览，不执行取关
+                [DYLiteItem textItemWithKey:@"extra.social.fans.followExclude" title:@"关注清理排除名单"],  // 互关/特别关注，逗号/换行分隔
+            ]],
+
+            // ---- ExtraTools 工具/服务/账号（DYLiteExtraTools.h，22 键）----
+            [DYLiteGroup groupWithTitle:@"工具与账号补齐"
+                               subtitle:@"缓存、备份、快捷入口、AI 草稿与账号"
+                             symbolName:@"gearshape.2"
+                                  items:@[
+                [DYLiteItem switchItemWithKey:@"extra.tool.cache" title:@"缓存扫描与自动清理"],  // 手动+自动清理
+                [DYLiteItem sliderItemWithKey:@"extra.tool.cache.maxMB" title:@"缓存自动清理阈值(MB)"
+                                          min:0 max:5000 defaultValue:500],  // 默认 500
+                [DYLiteItem sliderItemWithKey:@"extra.tool.cache.maxAgeDays" title:@"缓存保留天数"
+                                          min:0 max:365 defaultValue:30],  // 删除早于 N 天，默认 30
+                [DYLiteItem switchItemWithKey:@"extra.tool.cache.includeTmp" title:@"缓存清理包含临时目录"],  // NSTemporaryDirectory
+                [DYLiteItem switchItemWithKey:@"extra.tool.backupPlus" title:@"完整配置备份/快照/清除"],
+                [DYLiteItem switchItemWithKey:@"extra.tool.search" title:@"设置搜索与快捷面板"],  // 可搜索设置目录
+                [DYLiteItem switchItemWithKey:@"extra.tool.quickEntry" title:@"三指双击打开快捷面板"],
+                [DYLiteItem switchItemWithKey:@"extra.tool.quickButton" title:@"悬浮按钮打开快捷面板"],  // 可拖动
+                [DYLiteItem switchItemWithKey:@"extra.tool.aiComment" title:@"AI 评论草稿"],  // 手动发送，绝不自动发
+                [DYLiteItem textItemWithKey:@"extra.tool.ai.endpoint" title:@"AI 接口地址"],  // 用户自备 OpenAI 兼容 base URL
+                [DYLiteItem textItemWithKey:@"extra.tool.ai.model" title:@"AI 模型名"],
+// TODO(secure):                 [DYLiteItem textItemWithKey:@"extra.tool.ai.apiKey" title:@"AI API Key"],  // 明文 text 行会暴露 Key，加 secureTextEntry 行后再启用
+                [DYLiteItem textItemWithKey:@"extra.tool.ai.persona" title:@"AI 人设/风格提示"],
+                [DYLiteItem sliderItemWithKey:@"extra.tool.ai.temperature" title:@"AI 采样温度"
+                                          min:0 max:2 defaultValue:0.8],  // 默认 0.8
+                [DYLiteItem switchItemWithKey:@"extra.tool.ai.localTemplate" title:@"AI 本地模板草稿"],  // 无 API 时离线模板
+                [DYLiteItem switchItemWithKey:@"extra.tool.account" title:@"账号备注/主页/隐私清单"],
+                [DYLiteItem textItemWithKey:@"extra.tool.account.notes" title:@"账号备注"],  // 自由文本，勿填凭据
+                [DYLiteItem textItemWithKey:@"extra.tool.account.homepage" title:@"本人主页链接"],  // 供复制/打开
+                [DYLiteItem switchItemWithKey:@"extra.tool.listPlan" title:@"名单清理规划"],  // 仅规划，不做宿主操作
+                [DYLiteItem switchItemWithKey:@"extra.tool.confirm" title:@"工具动作额外确认"],
+                [DYLiteItem switchItemWithKey:@"extra.tool.quiet" title:@"静默本模块提示"],  // 抑制 toast
+                [DYLiteItem switchItemWithKey:@"extra.tool.storage" title:@"沙盒存储占用查看"],  // 只读明细
+            ]],
+
+            // ---- ExtraVisual 视觉/皮肤/主页（DYLiteExtraVisual.h，11 键）----
+            [DYLiteGroup groupWithTitle:@"视觉补齐"
+                               subtitle:@"底栏、强调色、主页与界面比例"
+                             symbolName:@"paintbrush"
+                                  items:@[
+                [DYLiteItem sliderItemWithKey:@"extra.visual.tabBarStyle" title:@"底栏背景样式"
+                                          min:0 max:2 defaultValue:0],  // 0=默认 1=透明 2=毛玻璃；visual.glass/x 开时跳过
+                [DYLiteItem switchItemWithKey:@"extra.visual.tabLabelsHide" title:@"隐藏底栏文字"],  // 仍可点击
+                [DYLiteItem textItemWithKey:@"extra.visual.tabLabelsRename" title:@"底栏文字改名"],  // 格式「首页=主页,消息=私信」
+                [DYLiteItem switchItemWithKey:@"extra.visual.tabBadgesHide" title:@"隐藏底栏红点/角标"],  // 仅视图，未读状态不变
+                [DYLiteItem switchItemWithKey:@"extra.visual.accent" title:@"全局强调色"],  // tint 颜色
+                [DYLiteItem textItemWithKey:@"extra.visual.accentColor" title:@"强调色颜色"],  // #RRGGBB，accent 开时使用
+                [DYLiteItem switchItemWithKey:@"extra.visual.profileDefaultWorks" title:@"主页默认打开作品页"],  // 每页实例点一次作品 tab
+                [DYLiteItem switchItemWithKey:@"extra.visual.quietShare" title:@"隐藏分享建群并发送"],
+                [DYLiteItem sliderItemWithKey:@"extra.visual.scaleNickname" title:@"昵称缩放"
+                                          min:0.5 max:2 defaultValue:1],  // 1.0=关，0.5~2.0
+                [DYLiteItem sliderItemWithKey:@"extra.visual.scaleCaption" title:@"文案缩放"
+                                          min:0.5 max:2 defaultValue:1],  // 1.0=关
+                [DYLiteItem sliderItemWithKey:@"extra.visual.scaleRight" title:@"右侧按钮列缩放"
+                                          min:0.5 max:2 defaultValue:1],  // 1.0=关
+            ]],
+
+            // ---- ExtraKiller 净化/外观/交互（DYLiteExtraKiller.h，50 键）----
+            [DYLiteGroup groupWithTitle:@"净化与外观补齐"
+                               subtitle:@"页面净化、透明度、弹幕与倍速浮钮"
+                             symbolName:@"sparkles"
+                                  items:@[
+                [DYLiteItem switchItemWithKey:@"extra.killer.commentSurvey" title:@"隐藏评论氛围评价卡"],  // 评论「氛围是否满意」评价卡
+                [DYLiteItem sliderItemWithKey:@"extra.killer.commentBottomBar" title:@"评论回复底栏模式"
+                                          min:0 max:2 defaultValue:0],  // 0关/1隐形可点/2移除
+                [DYLiteItem switchItemWithKey:@"extra.killer.searchClean" title:@"搜索页区块净化"],  // 历史/猜你想搜/热榜区块
+                [DYLiteItem switchItemWithKey:@"extra.killer.searchCamera" title:@"隐藏搜索页相机入口"],
+                [DYLiteItem switchItemWithKey:@"extra.killer.friendRecommend" title:@"隐藏朋友推荐卡"],  // 朋友页推荐卡+限时日常胶囊
+                [DYLiteItem switchItemWithKey:@"extra.killer.messageClean" title:@"消息页入口净化"],  // 互动消息/限时日常入口行
+                [DYLiteItem switchItemWithKey:@"extra.killer.profileGuide" title:@"隐藏主页发布引导横幅"],
+                [DYLiteItem switchItemWithKey:@"extra.killer.profileService" title:@"隐藏主页服务行"],  // 观看历史/全部功能服务行
+                [DYLiteItem textItemWithKey:@"extra.killer.profileTabs" title:@"主页隐藏分页名"],  // 逗号分隔
+                [DYLiteItem switchItemWithKey:@"extra.killer.playbackAnchors" title:@"隐藏播放页锚点/贴纸"],  // 锚点/话题贴纸
+                [DYLiteItem textItemWithKey:@"extra.killer.anchorTexts" title:@"额外锚点文案"],  // 逗号分隔
+                [DYLiteItem switchItemWithKey:@"extra.killer.playbackBottom" title:@"隐藏播放页底部栏目"],  // 相关搜索/相关视频/合集等
+                [DYLiteItem switchItemWithKey:@"extra.killer.doubleColumnAI" title:@"隐藏双列流 AI 按钮"],  // AI/Copilot 按钮
+                [DYLiteItem textItemWithKey:@"extra.killer.topChannels" title:@"顶栏隐藏频道名"],  // 逗号分隔
+                [DYLiteItem switchItemWithKey:@"extra.killer.topBadge" title:@"隐藏顶栏红点"],
+                [DYLiteItem switchItemWithKey:@"extra.killer.sideBadge" title:@"隐藏侧栏红点"],
+                [DYLiteItem sliderItemWithKey:@"extra.killer.topBarAlpha" title:@"顶栏透明度(%)"
+                                          min:0 max:100 defaultValue:0],  // 0/>=100=关
+                [DYLiteItem switchItemWithKey:@"extra.killer.hidePlus" title:@"底栏拍摄键隐形"],  // 仍可点
+                [DYLiteItem switchItemWithKey:@"extra.killer.avatarRing" title:@"隐藏头像外环装饰"],
+                [DYLiteItem switchItemWithKey:@"extra.killer.chatTopClean" title:@"隐藏聊天顶栏文案"],  // 在线/火花文案
+                [DYLiteItem switchItemWithKey:@"extra.killer.chatInputClean" title:@"隐藏聊天输入区入口"],  // 表情建议/相册入口
+                [DYLiteItem switchItemWithKey:@"extra.killer.noteTopClean" title:@"隐藏图文详情分段控件"],  // 图文详情顶部分段控件
+                [DYLiteItem switchItemWithKey:@"extra.killer.detailClean" title:@"详情页净化"],  // 详情页底栏/搜索入口
+                [DYLiteItem textItemWithKey:@"extra.killer.menuHideTexts" title:@"长按菜单隐藏项文案"],  // 要隐藏的菜单项文案
+                [DYLiteItem switchItemWithKey:@"extra.killer.splashSkip" title:@"开屏广告自动跳过"],  // 自动点「跳过」，仅开屏类名/文案
+                [DYLiteItem switchItemWithKey:@"extra.killer.categorySkip" title:@"特殊卡片自动跳过"],  // 下滑可回看
+                [DYLiteItem textItemWithKey:@"extra.killer.categoryWords" title:@"特殊卡片类别词"],  // 逗号分隔，默认内置词表
+                [DYLiteItem sliderItemWithKey:@"extra.killer.interactionOffsetY" title:@"右侧互动列上移(pt)"
+                                          min:0 max:80 defaultValue:0],  // 0=关
+                [DYLiteItem sliderItemWithKey:@"extra.killer.infoOffsetY" title:@"昵称/文案上移(pt)"
+                                          min:0 max:80 defaultValue:0],
+                [DYLiteItem sliderItemWithKey:@"extra.killer.progressOffsetY" title:@"进度条上移(pt)"
+                                          min:0 max:80 defaultValue:0],
+                [DYLiteItem sliderItemWithKey:@"extra.killer.nicknameAlpha" title:@"昵称透明度(%)"
+                                          min:0 max:100 defaultValue:0],  // 0/>=100=关
+                [DYLiteItem sliderItemWithKey:@"extra.killer.captionAlpha" title:@"文案透明度(%)"
+                                          min:0 max:100 defaultValue:0],
+                [DYLiteItem switchItemWithKey:@"extra.killer.danmakuColor" title:@"弹幕改色"],  // 固定色
+                [DYLiteItem textItemWithKey:@"extra.killer.danmakuHex" title:@"弹幕颜色"],  // #RRGGBB，默认 #FFD60A
+                [DYLiteItem switchItemWithKey:@"extra.killer.danmakuRainbow" title:@"弹幕彩虹"],  // 每条按文本哈希取色
+                [DYLiteItem switchItemWithKey:@"extra.killer.publishInfo" title:@"发布时间/地区悬浮"],  // 模型探测，探不到不显示
+                [DYLiteItem switchItemWithKey:@"extra.killer.progressTime" title:@"已播/总时长悬浮标签"],  // 读 AVPlayer
+                [DYLiteItem switchItemWithKey:@"extra.killer.glassSurfaces" title:@"面板毛玻璃背板"],  // 评论/分享/聊天输入/图文/听抖音面板
+                [DYLiteItem sliderItemWithKey:@"extra.killer.iconStyle" title:@"互动图标样式"
+                                          min:0 max:2 defaultValue:0],  // 0关/1描边SF/2填充SF
+                [DYLiteItem sliderItemWithKey:@"extra.killer.plusStyle" title:@"拍摄键图标样式"
+                                          min:0 max:2 defaultValue:0],  // 0关/1相机SF/2加号SF
+                [DYLiteItem switchItemWithKey:@"extra.killer.cardFit" title:@"视频层 AspectFit"],  // 不裁切
+                [DYLiteItem switchItemWithKey:@"extra.killer.doubleTapComment" title:@"双击打开评论"],  // 同时可能触发点赞，慎开
+                [DYLiteItem switchItemWithKey:@"extra.killer.longPressCopy" title:@"长按昵称/文案复制"],
+                [DYLiteItem switchItemWithKey:@"extra.killer.commentCopyStrip" title:@"复制评论去用户名前缀"],  // 去掉开头「@用户名:」
+                [DYLiteItem switchItemWithKey:@"extra.killer.speedFloat" title:@"倍速悬浮按钮"],  // 可拖动，点按循环档位
+                [DYLiteItem textItemWithKey:@"extra.killer.speedFloatList" title:@"倍速浮钮档位"],  // 逗号分隔，默认 1,1.5,2,3
+                [DYLiteItem sliderItemWithKey:@"extra.killer.speedFloatAlpha" title:@"倍速浮钮透明度(%)"
+                                          min:0 max:100 defaultValue:0],  // 0=默认85
+                [DYLiteItem switchItemWithKey:@"extra.killer.speedSticky" title:@"倍速持续"],  // 扫描重申当前档位到新视频
+                [DYLiteItem switchItemWithKey:@"extra.killer.stickerSave" title:@"面板保存表情/评论图"],  // 保存到相册
+                [DYLiteItem switchItemWithKey:@"extra.killer.saveHaptic" title:@"保存成功震动"],
+            ]],
+
+            // ---- ExtraIns Ins/X 样式细节（DYLiteExtraIns.h，29 键）----
+            [DYLiteGroup groupWithTitle:@"Ins/X 样式补齐"
+                               subtitle:@"Ins 顶栏/光环与 X 底栏细节"
+                             symbolName:@"camera.filters"
+                                  items:@[
+                [DYLiteItem switchItemWithKey:@"extra.ins.homeTop" title:@"Ins 首页顶栏玻璃胶囊"],
+                [DYLiteItem switchItemWithKey:@"extra.ins.playbackTop" title:@"Ins 播放页顶栏渐变条"],
+                [DYLiteItem switchItemWithKey:@"extra.ins.likeFX" title:@"Ins 双击爱心迸发"],
+                [DYLiteItem switchItemWithKey:@"extra.ins.repostFX" title:@"Ins 转发箭头迸发"],  // 点分享/转发触发
+                [DYLiteItem switchItemWithKey:@"extra.ins.repostCount" title:@"Ins 转发计数徽标"],  // 镜像可见分享数
+                [DYLiteItem switchItemWithKey:@"extra.ins.avatarRing" title:@"Ins 头像光环"],  // 独立于 visual.ins
+                [DYLiteItem sliderItemWithKey:@"extra.ins.ringStyle" title:@"头像光环样式"
+                                          min:0 max:2 defaultValue:0],  // 0渐变/1粉色实色/2单色
+                [DYLiteItem sliderItemWithKey:@"extra.ins.ringWidth" title:@"头像光环宽度(pt)"
+                                          min:1 max:6 defaultValue:3],  // 默认 3，范围 1~6
+                [DYLiteItem switchItemWithKey:@"extra.ins.commentStyle" title:@"Ins 评论玻璃圆角"],
+                [DYLiteItem switchItemWithKey:@"extra.ins.profileSelf" title:@"Ins 本人主页样式"],  // 顶栏渐变+网格圆角
+                [DYLiteItem switchItemWithKey:@"extra.ins.profileOther" title:@"Ins 他人主页样式"],  // 顶栏渐变+网格圆角
+                [DYLiteItem sliderItemWithKey:@"extra.ins.liquidComment" title:@"评论面板液态玻璃"
+                                          min:0 max:2 defaultValue:0],  // 0关/1标准/2清透
+                [DYLiteItem sliderItemWithKey:@"extra.ins.liquidPage" title:@"弹出页液态玻璃"
+                                          min:0 max:2 defaultValue:0],  // 0关/1标准/2清透
+                [DYLiteItem sliderItemWithKey:@"extra.ins.xBottomLiquid" title:@"X 底栏液态玻璃"
+                                          min:0 max:2 defaultValue:0],  // 0关/1标准/2清透
+                [DYLiteItem sliderItemWithKey:@"extra.ins.xIconStyle" title:@"X 图标样式"
+                                          min:0 max:2 defaultValue:0],  // 0默认/1极简tint/2强调tint
+                [DYLiteItem textItemWithKey:@"extra.ins.xCustomIcons" title:@"X 自定义图标"],  // 如 like=heart,comment=message，SF 符号名
+                [DYLiteItem textItemWithKey:@"extra.ins.xActionOrder" title:@"X 底栏按钮顺序"],  // 如 like,comment,collect,share
+                [DYLiteItem textItemWithKey:@"extra.ins.xActionHide" title:@"X 底栏隐藏按钮"],  // 逗号列表 like/comment/collect/share/music
+                [DYLiteItem sliderItemWithKey:@"extra.ins.xAuthorHide" title:@"X 作者信息隐藏级别"
+                                          min:0 max:3 defaultValue:0],  // 0显示/1昵称/2+文案/3全部
+                [DYLiteItem sliderItemWithKey:@"extra.ins.xAudioPos" title:@"X 音乐转盘位置"
+                                          min:0 max:3 defaultValue:0],  // 0默认/1关注旁/2左下/3隐藏
+                [DYLiteItem sliderItemWithKey:@"extra.ins.xVerified" title:@"X 认证徽标模式"
+                                          min:0 max:2 defaultValue:0],  // 0默认/1隐藏/2金色tint
+                [DYLiteItem textItemWithKey:@"extra.ins.xVerifiedSymbol" title:@"X 认证徽标符号"],  // 替代徽标的 SF 符号名
+                [DYLiteItem switchItemWithKey:@"extra.ins.xAvatarRing" title:@"X 样式下 Ins 光环"],
+                [DYLiteItem sliderItemWithKey:@"extra.ins.xCapsuleInset" title:@"X 胶囊水平内缩(pt)"
+                                          min:0 max:40 defaultValue:14],  // 默认 14
+                [DYLiteItem sliderItemWithKey:@"extra.ins.xIconScale" title:@"X 按钮图标缩放"
+                                          min:0.7 max:1.4 defaultValue:1],  // 默认 1，范围 0.7~1.4
+                [DYLiteItem sliderItemWithKey:@"extra.ins.xBottomOffset" title:@"X 底栏纵向偏移(pt)"
+                                          min:-50 max:50 defaultValue:0],  // 默认 0
+                [DYLiteItem textItemWithKey:@"extra.ins.heroNickname" title:@"设置页 Hero 昵称"],  // 面板预览
+                [DYLiteItem textItemWithKey:@"extra.ins.heroDouyinID" title:@"设置页 Hero 抖音号"],  // 面板预览
+                [DYLiteItem textItemWithKey:@"extra.ins.heroBio" title:@"设置页 Hero 简介"],  // 面板预览
+            ]],
         ];
     });
     return groups;
