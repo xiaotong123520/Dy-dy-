@@ -1,9 +1,16 @@
 // DYLiteSettings.m
-// Self-drawn liquid-glass settings: gradient backdrop, translucent blurred
-// hero card, four groups, each opening an inset-grouped page of switch /
-// slider / text rows. Pure UIKit; values persist through DYLiteCore.
+// Cream liquid-glass settings, page structure modelled on a conventional
+// inset-grouped settings list: opaque navigation bar (no large title),
+// identity/auth header card, category sections of icon/title/subtitle/
+// chevron rows, and group subpages of switch / slider / text rows inside
+// one joined glass card per section. Backdrop is a cream gradient with
+// peach / milk-tea glow blobs; the header card uses UIGlassEffect on iOS 26
+// when present at runtime (ultra-thin light blur otherwise) wrapped in a
+// soft flowing gradient border. Pure UIKit; values persist through
+// DYLiteCore. UI only: keys, group data and callbacks are unchanged.
 
 #import "DYLiteSettings.h"
+#import <QuartzCore/QuartzCore.h>
 #import "DYLiteCore.h"
 #import "DYLiteAuth.h"
 #import "DYLiteServices.h"
@@ -446,6 +453,10 @@ static NSArray<DYLiteGroup *> *DYLiteAllGroups(void) {
                 [DYLiteItem switchItemWithKey:@"extra.killer.doubleTapComment" title:@"双击打开评论"],  // 同时可能触发点赞，慎开
                 [DYLiteItem switchItemWithKey:@"extra.killer.longPressCopy" title:@"长按昵称/文案复制"],
                 [DYLiteItem switchItemWithKey:@"extra.killer.commentCopyStrip" title:@"复制评论去用户名前缀"],  // 去掉开头「@用户名:」
+                [DYLiteItem switchItemWithKey:@"extra.dyyy.gesture.copyBio" title:@"长按简介复制简介"],
+                [DYLiteItem switchItemWithKey:@"extra.dyyy.gesture.copyDesc" title:@"长按文案复制文案"],
+                [DYLiteItem switchItemWithKey:@"extra.dyyy.gesture.copyMusic" title:@"点击音乐名复制"],
+                [DYLiteItem textItemWithKey:@"extra.dyyy.ip.geoUser" title:@"国外解析账号/接口URL"],
                 [DYLiteItem switchItemWithKey:@"extra.killer.speedFloat" title:@"倍速悬浮按钮"],  // 可拖动，点按循环档位
                 [DYLiteItem textItemWithKey:@"extra.killer.speedFloatList" title:@"倍速浮钮档位"],  // 逗号分隔，默认 1,1.5,2,3
                 [DYLiteItem sliderItemWithKey:@"extra.killer.speedFloatAlpha" title:@"倍速浮钮透明度(%)"
@@ -649,68 +660,373 @@ static NSArray<DYLiteGroup *> *DYLiteAllGroups(void) {
     return groups;
 }
 
-#pragma mark - Glass styling helpers
+#pragma mark - Cream liquid-glass styling
 
-static CAGradientLayer *DYLiteMakeGradientLayer(void) {
+// Palette: cream base (#FFF8EE family), peach-orange accent, milk-tea
+// secondary, warm dark-brown text tiers.
+static UIColor *DYLiteAccentColor(void) {
+    return [UIColor colorWithRed:1.00 green:0.54 blue:0.36 alpha:1.0];
+}
+static UIColor *DYLiteAccentColorWithAlpha(CGFloat alpha) {
+    return [UIColor colorWithRed:1.00 green:0.54 blue:0.36 alpha:alpha];
+}
+/// Deeper peach for icons / text accents, where the soft accent would
+/// wash out against cream.
+static UIColor *DYLiteAccentDeepColor(void) {
+    return [UIColor colorWithRed:0.91 green:0.44 blue:0.24 alpha:1.0];
+}
+static UIColor *DYLiteMilkTeaColorWithAlpha(CGFloat alpha) {
+    return [UIColor colorWithRed:0.78 green:0.55 blue:0.35 alpha:alpha];
+}
+static UIColor *DYLiteBaseColor(void) {
+    return [UIColor colorWithRed:1.000 green:0.973 blue:0.933 alpha:1.0]; // #FFF8EE
+}
+static UIColor *DYLiteTextPrimaryColor(void) {
+    return [UIColor colorWithRed:0.230 green:0.165 blue:0.125 alpha:1.0];
+}
+static UIColor *DYLiteTextSecondaryColor(void) {
+    return [UIColor colorWithRed:0.230 green:0.165 blue:0.125 alpha:0.62];
+}
+static UIColor *DYLiteTextTertiaryColor(void) {
+    return [UIColor colorWithRed:0.230 green:0.165 blue:0.125 alpha:0.42];
+}
+
+static const CGFloat kDYLiteCardCornerRadius = 20.0;
+static const CGFloat kDYLiteHeroCornerRadius = 26.0;
+static const CGFloat kDYLiteHeroHeight = 172.0;
+
+/// Layered backdrop: cream multi-stop gradient, three soft radial glow
+/// blobs (peach / milk-tea / pink) and a faint white sheen. All layers are
+/// static (no per-frame work); only the header border animates.
+@interface DYLiteBackdropView : UIView
+@end
+
+@implementation DYLiteBackdropView {
+    CAGradientLayer *_baseLayer;
+    CAGradientLayer *_peachBlobLayer;
+    CAGradientLayer *_milkTeaBlobLayer;
+    CAGradientLayer *_pinkBlobLayer;
+    CAGradientLayer *_sheenLayer;
+}
+
++ (CAGradientLayer *)blobLayerWithColor:(UIColor *)color alpha:(CGFloat)alpha {
     CAGradientLayer *layer = [CAGradientLayer layer];
+    CGFloat r = 0.0, g = 0.0, b = 0.0, a = 0.0;
+    [color getRed:&r green:&g blue:&b alpha:&a];
     layer.colors = @[
-        (id)[UIColor colorWithRed:0.05 green:0.10 blue:0.28 alpha:1.0].CGColor,
-        (id)[UIColor colorWithRed:0.10 green:0.25 blue:0.55 alpha:1.0].CGColor,
-        (id)[UIColor colorWithRed:0.35 green:0.15 blue:0.55 alpha:1.0].CGColor,
-        (id)[UIColor colorWithRed:0.02 green:0.35 blue:0.40 alpha:1.0].CGColor,
+        (id)[UIColor colorWithRed:r green:g blue:b alpha:alpha].CGColor,
+        (id)[UIColor colorWithRed:r green:g blue:b alpha:0.0].CGColor,
     ];
-    layer.locations = @[@0.0, @0.38, @0.72, @1.0];
-    layer.startPoint = CGPointMake(0.0, 0.0);
-    layer.endPoint = CGPointMake(1.0, 1.0);
+    layer.locations = @[@0.0, @1.0];
+    if (@available(iOS 12.0, *)) {
+        layer.type = kCAGradientLayerRadial;
+        layer.startPoint = CGPointMake(0.5, 0.5);
+        layer.endPoint = CGPointMake(1.0, 1.0);
+    } else {
+        layer.startPoint = CGPointMake(0.0, 0.0);
+        layer.endPoint = CGPointMake(1.0, 1.0);
+    }
     return layer;
 }
 
-/// Translucent blurred "liquid glass" surface with a bright rim.
-static UIVisualEffectView *DYLiteMakeGlassView(CGFloat cornerRadius) {
-    UIBlurEffect *blur = nil;
-    if (@available(iOS 13.0, *)) {
-        blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterialDark];
-    } else {
-        blur = [UIBlurEffect effectWithStyle:UIBlurEffectStyleDark];
+- (instancetype)initWithFrame:(CGRect)frame {
+    self = [super initWithFrame:frame];
+    if (self) {
+        self.userInteractionEnabled = NO;
+        self.backgroundColor = DYLiteBaseColor();
+        self.autoresizingMask =
+            UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+
+        _baseLayer = [CAGradientLayer layer];
+        _baseLayer.colors = @[
+            (id)[UIColor colorWithRed:1.000 green:0.973 blue:0.933 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:1.000 green:0.941 blue:0.867 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:1.000 green:0.890 blue:0.827 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:1.000 green:0.965 blue:0.918 alpha:1.0].CGColor,
+        ];
+        _baseLayer.locations = @[@0.0, @0.42, @0.74, @1.0];
+        _baseLayer.startPoint = CGPointMake(0.0, 0.0);
+        _baseLayer.endPoint = CGPointMake(0.85, 1.0);
+        [self.layer addSublayer:_baseLayer];
+
+        _peachBlobLayer = [DYLiteBackdropView
+            blobLayerWithColor:[UIColor colorWithRed:1.00 green:0.62 blue:0.45 alpha:1.0]
+                         alpha:0.38];
+        [self.layer addSublayer:_peachBlobLayer];
+        _milkTeaBlobLayer = [DYLiteBackdropView
+            blobLayerWithColor:[UIColor colorWithRed:0.85 green:0.62 blue:0.42 alpha:1.0]
+                         alpha:0.30];
+        [self.layer addSublayer:_milkTeaBlobLayer];
+        _pinkBlobLayer = [DYLiteBackdropView
+            blobLayerWithColor:[UIColor colorWithRed:1.00 green:0.72 blue:0.78 alpha:1.0]
+                         alpha:0.34];
+        [self.layer addSublayer:_pinkBlobLayer];
+
+        _sheenLayer = [CAGradientLayer layer];
+        _sheenLayer.colors = @[
+            (id)[UIColor colorWithWhite:1.0 alpha:0.38].CGColor,
+            (id)[UIColor colorWithWhite:1.0 alpha:0.0].CGColor,
+        ];
+        _sheenLayer.locations = @[@0.0, @0.45];
+        _sheenLayer.startPoint = CGPointMake(0.0, 0.0);
+        _sheenLayer.endPoint = CGPointMake(1.0, 1.0);
+        [self.layer addSublayer:_sheenLayer];
     }
-    UIVisualEffectView *view = [[UIVisualEffectView alloc] initWithEffect:blur];
-    view.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.10];
+    return self;
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat w = CGRectGetWidth(self.bounds);
+    CGFloat h = CGRectGetHeight(self.bounds);
+    _baseLayer.frame = self.bounds;
+    _sheenLayer.frame = self.bounds;
+    _peachBlobLayer.frame = CGRectMake(-w * 0.35, -h * 0.20, w * 0.95, w * 0.95);
+    _milkTeaBlobLayer.frame = CGRectMake(w * 0.45, -h * 0.06, w * 0.90, w * 0.90);
+    _pinkBlobLayer.frame = CGRectMake(w * 0.05, h * 0.62, w * 1.05, w * 1.05);
+}
+
+@end
+
+/// iOS 26 UIGlassEffect, probed purely at runtime (never linked, so the
+/// iOS 14 deployment target and older SDKs stay safe). Returns nil when the
+/// class or factory is absent or misbehaves; callers fall back to blur.
+static UIVisualEffect *DYLiteMakeLiquidGlassEffect(void) {
+    Class glassClass = NSClassFromString(@"UIGlassEffect");
+    SEL factory = NSSelectorFromString(@"effectWithStyle:");
+    if (!glassClass || ![glassClass respondsToSelector:factory]) return nil;
+    NSMethodSignature *signature = [glassClass methodSignatureForSelector:factory];
+    if (!signature) return nil;
+    NSInteger style = 0; // UIGlassEffectStyleRegular
+    NSInvocation *invocation = [NSInvocation invocationWithMethodSignature:signature];
+    invocation.target = glassClass;
+    invocation.selector = factory;
+    [invocation setArgument:&style atIndex:2];
+    UIVisualEffect *effect = nil;
+    @try {
+        [invocation invoke];
+        __unsafe_unretained id result = nil;
+        [invocation getReturnValue:&result];
+        if ([result isKindOfClass:[UIVisualEffect class]]) effect = result;
+    } @catch (__unused NSException *exception) {
+        effect = nil;
+    }
+    if (effect && [effect respondsToSelector:NSSelectorFromString(@"setTintColor:")]) {
+        @try {
+            [effect setValue:DYLiteAccentColorWithAlpha(0.12) forKey:@"tintColor"];
+        } @catch (__unused NSException *exception) {
+            // Tint is cosmetic; the untinted glass is fine.
+        }
+    }
+    return effect;
+}
+
+/// Glass surface with a bright rim. `liquid` asks for UIGlassEffect first
+/// (header card); regular cards use ultra-thin light blur, which is cheaper
+/// when a dozen rows are on screen and looks the same over this backdrop.
+static UIVisualEffectView *DYLiteMakeGlassView(CGFloat cornerRadius, BOOL liquid) {
+    UIVisualEffect *effect = liquid ? DYLiteMakeLiquidGlassEffect() : nil;
+    BOOL isLiquid = (effect != nil);
+    if (!effect) {
+        UIBlurEffectStyle style = UIBlurEffectStyleLight;
+        if (@available(iOS 13.0, *)) {
+            style = UIBlurEffectStyleSystemUltraThinMaterialLight;
+        }
+        effect = [UIBlurEffect effectWithStyle:style];
+    }
+    UIVisualEffectView *view = [[UIVisualEffectView alloc] initWithEffect:effect];
+    view.backgroundColor = [UIColor colorWithWhite:1.0 alpha:isLiquid ? 0.22 : 0.42];
     view.layer.cornerRadius = cornerRadius;
-    view.layer.borderWidth = 1.0;
-    view.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.28].CGColor;
+    if (@available(iOS 13.0, *)) {
+        view.layer.cornerCurve = kCACornerCurveContinuous;
+    }
+    view.layer.borderWidth = 0.75;
+    view.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.75].CGColor;
     view.clipsToBounds = YES;
     return view;
 }
+
+/// Soft flowing gradient border: an oversized conic gradient rotating
+/// slowly behind a rounded-rect stroke mask, so colour travels around the
+/// rim. One layer, one animation; stopped when the page disappears, when
+/// removed from a window, and never started under Reduce Motion (the ring
+/// then renders as a static gradient).
+@interface DYLiteFlowBorderView : UIView
+- (instancetype)initWithCornerRadius:(CGFloat)cornerRadius;
+- (void)startAnimating;
+- (void)stopAnimating;
+@end
+
+@implementation DYLiteFlowBorderView {
+    CAGradientLayer *_gradientLayer;
+    CAShapeLayer *_maskLayer;
+    CGFloat _cornerRadius;
+    BOOL _animating;
+}
+
+- (instancetype)initWithCornerRadius:(CGFloat)cornerRadius {
+    self = [super initWithFrame:CGRectZero];
+    if (self) {
+        _cornerRadius = cornerRadius;
+        self.userInteractionEnabled = NO;
+        self.backgroundColor = [UIColor clearColor];
+
+        _gradientLayer = [CAGradientLayer layer];
+        _gradientLayer.colors = @[
+            (id)DYLiteAccentColorWithAlpha(0.80).CGColor,
+            (id)[UIColor colorWithRed:1.00 green:0.62 blue:0.72 alpha:0.80].CGColor,
+            (id)[UIColor colorWithRed:0.92 green:0.70 blue:0.42 alpha:0.80].CGColor,
+            (id)DYLiteAccentColorWithAlpha(0.80).CGColor,
+        ];
+        _gradientLayer.locations = @[@0.0, @0.33, @0.66, @1.0];
+        if (@available(iOS 12.0, *)) {
+            _gradientLayer.type = kCAGradientLayerConic;
+        }
+        _gradientLayer.startPoint = CGPointMake(0.5, 0.5);
+        _gradientLayer.endPoint = CGPointMake(1.0, 0.5);
+        [self.layer addSublayer:_gradientLayer];
+
+        _maskLayer = [CAShapeLayer layer];
+        _maskLayer.fillColor = [UIColor clearColor].CGColor;
+        _maskLayer.strokeColor = [UIColor whiteColor].CGColor;
+        _maskLayer.lineWidth = 1.25;
+        self.layer.mask = _maskLayer;
+    }
+    return self;
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat side = MAX(CGRectGetWidth(self.bounds), CGRectGetHeight(self.bounds)) * 1.6;
+    _gradientLayer.frame = CGRectMake((CGRectGetWidth(self.bounds) - side) / 2.0,
+                                      (CGRectGetHeight(self.bounds) - side) / 2.0,
+                                      side, side);
+    _maskLayer.frame = self.bounds;
+    CGRect ringRect = CGRectInset(self.bounds, 0.625, 0.625);
+    CGFloat radius = MAX(_cornerRadius - 0.625, 0.0);
+    _maskLayer.path = [UIBezierPath bezierPathWithRoundedRect:ringRect
+                                                 cornerRadius:radius].CGPath;
+}
+
+- (void)startAnimating {
+    if (_animating || UIAccessibilityIsReduceMotionEnabled()) return;
+    CABasicAnimation *rotation =
+        [CABasicAnimation animationWithKeyPath:@"transform.rotation.z"];
+    rotation.fromValue = @0.0;
+    rotation.toValue = @(M_PI * 2.0);
+    rotation.duration = 9.0;
+    rotation.repeatCount = HUGE_VALF;
+    rotation.removedOnCompletion = NO;
+    [_gradientLayer addAnimation:rotation forKey:@"DYLiteFlowRotation"];
+    _animating = YES;
+}
+
+- (void)stopAnimating {
+    [_gradientLayer removeAnimationForKey:@"DYLiteFlowRotation"];
+    _animating = NO;
+}
+
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    if (!self.window) [self stopAnimating];
+}
+
+@end
 
 static UITableViewStyle DYLiteTableStyle(void) {
     if (@available(iOS 13.0, *)) return UITableViewStyleInsetGrouped;
     return UITableViewStyleGrouped;
 }
 
+/// Shared page chrome: forced light appearance (switch / slider / keyboard
+/// follow), accent tint, cream base under the backdrop, no large title and
+/// a plain back title, matching a conventional settings page.
+static void DYLiteApplyLightAppearance(UIViewController *viewController) {
+    if (@available(iOS 13.0, *)) {
+        viewController.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
+    }
+    viewController.edgesForExtendedLayout = UIRectEdgeNone;
+    viewController.view.backgroundColor = DYLiteBaseColor();
+    viewController.view.tintColor = DYLiteAccentDeepColor();
+    viewController.navigationItem.backButtonTitle = @"返回";
+    if (@available(iOS 11.0, *)) {
+        viewController.navigationItem.largeTitleDisplayMode =
+            UINavigationItemLargeTitleDisplayModeNever;
+    }
+}
+
+/// Rows in a section form one joined glass card (see DYLiteGlassCell), so
+/// the table itself draws no separators; each cell carries an inset
+/// hairline except the last row of a section.
+static void DYLiteStyleTableView(UITableView *tableView) {
+    tableView.backgroundColor = [UIColor clearColor];
+    tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
+    tableView.separatorColor = [UIColor clearColor];
+    tableView.showsVerticalScrollIndicator = NO;
+    tableView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
+    if (@available(iOS 15.0, *)) {
+        tableView.sectionHeaderTopPadding = 6.0;
+    }
+}
+
+/// System section header/footer, recoloured warm: milk-tea semibold header,
+/// secondary-brown explanatory footer.
+static void DYLiteStyleHeaderFooterView(UIView *view, BOOL isHeader) {
+    if (![view isKindOfClass:[UITableViewHeaderFooterView class]]) return;
+    UITableViewHeaderFooterView *headerFooter = (UITableViewHeaderFooterView *)view;
+    headerFooter.contentView.backgroundColor = [UIColor clearColor];
+    UILabel *label = headerFooter.textLabel;
+    if (isHeader) {
+        label.textColor = DYLiteMilkTeaColorWithAlpha(0.85);
+        label.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightSemibold];
+    } else {
+        label.textColor = DYLiteTextSecondaryColor();
+        label.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightRegular];
+    }
+}
+
+/// Opaque cream navigation bar, no shadow, dark title, peach tint.
 static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     UINavigationBar *bar = viewController.navigationController.navigationBar;
-    bar.tintColor = [UIColor whiteColor];
+    bar.tintColor = DYLiteAccentDeepColor();
+    bar.barStyle = UIBarStyleDefault;
+    bar.translucent = NO;
     if (@available(iOS 13.0, *)) {
         UINavigationBarAppearance *appearance = [[UINavigationBarAppearance alloc] init];
-        [appearance configureWithTransparentBackground];
-        appearance.titleTextAttributes = @{NSForegroundColorAttributeName: [UIColor whiteColor]};
-        appearance.largeTitleTextAttributes = @{NSForegroundColorAttributeName: [UIColor whiteColor]};
+        [appearance configureWithOpaqueBackground];
+        appearance.backgroundColor = DYLiteBaseColor();
+        appearance.shadowColor = [UIColor clearColor];
+        appearance.titleTextAttributes = @{
+            NSForegroundColorAttributeName: DYLiteTextPrimaryColor(),
+            NSFontAttributeName: [UIFont systemFontOfSize:17.0 weight:UIFontWeightSemibold],
+        };
+        appearance.largeTitleTextAttributes = @{
+            NSForegroundColorAttributeName: DYLiteTextPrimaryColor(),
+            NSFontAttributeName: [UIFont systemFontOfSize:28.0 weight:UIFontWeightBold],
+        };
         bar.standardAppearance = appearance;
         bar.scrollEdgeAppearance = appearance;
         bar.compactAppearance = appearance;
     } else {
-        [bar setBackgroundImage:[[UIImage alloc] init] forBarMetrics:UIBarMetricsDefault];
+        bar.barTintColor = DYLiteBaseColor();
         bar.shadowImage = [[UIImage alloc] init];
-        bar.titleTextAttributes = @{NSForegroundColorAttributeName: [UIColor whiteColor]};
+        bar.titleTextAttributes =
+            @{NSForegroundColorAttributeName: DYLiteTextPrimaryColor()};
     }
 }
 
 #pragma mark - Glass cell
 
+/// One row of a joined glass card: only the first/last row of a section
+/// rounds its outer corners, and every row but the last carries an inset
+/// hairline, so a section reads as a single inset-grouped card.
 @interface DYLiteGlassCell : UITableViewCell
+- (void)applyCardPositionForRow:(NSInteger)row count:(NSInteger)count;
 @end
 
-@implementation DYLiteGlassCell
+@implementation DYLiteGlassCell {
+    UIView *_separatorView;
+}
 
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
     // Subtitle style so detailTextLabel exists for group/auth subtitles;
@@ -719,26 +1035,69 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     if (self) {
         self.backgroundColor = [UIColor clearColor];
         self.contentView.backgroundColor = [UIColor clearColor];
-        self.backgroundView = DYLiteMakeGlassView(16.0);
+        self.backgroundView = DYLiteMakeGlassView(kDYLiteCardCornerRadius, NO);
         UIView *selected = [[UIView alloc] init];
-        selected.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.20];
-        selected.layer.cornerRadius = 16.0;
+        selected.backgroundColor = DYLiteAccentColorWithAlpha(0.16);
+        selected.layer.cornerRadius = kDYLiteCardCornerRadius;
+        if (@available(iOS 13.0, *)) {
+            selected.layer.cornerCurve = kCACornerCurveContinuous;
+        }
         selected.layer.borderWidth = 1.0;
-        selected.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.35].CGColor;
+        selected.layer.borderColor = DYLiteAccentColorWithAlpha(0.50).CGColor;
         self.selectedBackgroundView = selected;
-        self.textLabel.textColor = [UIColor whiteColor];
-        self.detailTextLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.65];
-        self.tintColor = [UIColor whiteColor];
+        _separatorView = [[UIView alloc] init];
+        _separatorView.backgroundColor = DYLiteMilkTeaColorWithAlpha(0.22);
+        _separatorView.userInteractionEnabled = NO;
+        [self addSubview:_separatorView];
+        self.textLabel.textColor = DYLiteTextPrimaryColor();
+        self.detailTextLabel.textColor = DYLiteTextSecondaryColor();
+        self.tintColor = DYLiteAccentDeepColor();
+        self.preservesSuperviewLayoutMargins = NO;
+        self.layoutMargins = UIEdgeInsetsMake(0.0, 20.0, 0.0, 16.0);
+        self.contentView.layoutMargins = self.layoutMargins;
+        if (@available(iOS 11.0, *)) {
+            self.contentView.directionalLayoutMargins =
+                NSDirectionalEdgeInsetsMake(0.0, 20.0, 0.0, 16.0);
+        }
     }
     return self;
 }
 
+- (void)applyCardPositionForRow:(NSInteger)row count:(NSInteger)count {
+    BOOL isFirst = (row == 0);
+    BOOL isLast = (row == count - 1);
+    CACornerMask corners = 0;
+    if (isFirst) corners |= kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
+    if (isLast) corners |= kCALayerMinXMaxYCorner | kCALayerMaxXMaxYCorner;
+    for (UIView *surface in @[self.backgroundView, self.selectedBackgroundView]) {
+        surface.layer.cornerRadius = corners ? kDYLiteCardCornerRadius : 0.0;
+        if (@available(iOS 11.0, *)) {
+            surface.layer.maskedCorners = corners;
+        }
+    }
+    _separatorView.hidden = isLast;
+}
+
 - (void)layoutSubviews {
     [super layoutSubviews];
-    // Inset the glass surface vertically so rows read as separate cards.
-    CGRect cardFrame = CGRectInset(self.bounds, 0.0, 3.0);
-    self.backgroundView.frame = cardFrame;
-    self.selectedBackgroundView.frame = cardFrame;
+    self.backgroundView.frame = self.bounds;
+    self.selectedBackgroundView.frame = self.bounds;
+    CGFloat hairline = 1.0 / MAX([UIScreen mainScreen].scale, 1.0);
+    _separatorView.frame = CGRectMake(20.0, CGRectGetHeight(self.bounds) - hairline,
+                                      MAX(CGRectGetWidth(self.bounds) - 40.0, 0.0),
+                                      hairline);
+    [self bringSubviewToFront:_separatorView];
+}
+
+/// Press feedback: the selected surface is peach-tinted and the rim lights
+/// up. Selection style .none rows (switch / slider) never highlight, so
+/// their controls are untouched.
+- (void)setHighlighted:(BOOL)highlighted animated:(BOOL)animated {
+    [super setHighlighted:highlighted animated:animated];
+    if (self.selectionStyle == UITableViewCellSelectionStyleNone) return;
+    self.backgroundView.layer.borderColor = highlighted
+        ? DYLiteAccentColorWithAlpha(0.55).CGColor
+        : [UIColor colorWithWhite:1.0 alpha:0.75].CGColor;
 }
 
 - (void)prepareForReuse {
@@ -748,6 +1107,11 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     self.imageView.image = nil;
     self.textLabel.text = nil;
     self.detailTextLabel.text = nil;
+    self.textLabel.textColor = DYLiteTextPrimaryColor();
+    self.detailTextLabel.textColor = DYLiteTextSecondaryColor();
+    self.backgroundView.layer.borderColor =
+        [UIColor colorWithWhite:1.0 alpha:0.75].CGColor;
+    [self applyCardPositionForRow:0 count:1];
     for (UIView *subview in [self.contentView.subviews copy]) {
         if (subview != self.textLabel && subview != self.detailTextLabel &&
             subview != self.imageView) {
@@ -767,7 +1131,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 @interface DYLiteGroupViewController ()
 @property (nonatomic, strong) DYLiteGroup *group;
 @property (nonatomic, strong) UITableView *tableView;
-@property (nonatomic, strong) CAGradientLayer *gradientLayer;
+@property (nonatomic, strong) DYLiteBackdropView *backdropView;
 @end
 
 @implementation DYLiteGroupViewController
@@ -783,13 +1147,13 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.gradientLayer = DYLiteMakeGradientLayer();
-    [self.view.layer insertSublayer:self.gradientLayer atIndex:0];
+    DYLiteApplyLightAppearance(self);
+    self.backdropView = [[DYLiteBackdropView alloc] initWithFrame:self.view.bounds];
+    [self.view addSubview:self.backdropView];
 
     self.tableView = [[UITableView alloc] initWithFrame:self.view.bounds style:DYLiteTableStyle()];
     self.tableView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    self.tableView.backgroundColor = [UIColor clearColor];
-    self.tableView.separatorColor = [UIColor colorWithWhite:1.0 alpha:0.12];
+    DYLiteStyleTableView(self.tableView);
     self.tableView.dataSource = self;
     self.tableView.delegate = self;
     [self.tableView registerClass:[DYLiteGlassCell class] forCellReuseIdentifier:@"DYLiteCell"];
@@ -804,7 +1168,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    self.gradientLayer.frame = self.view.bounds;
+    self.backdropView.frame = self.view.bounds;
 }
 
 #pragma mark Data source
@@ -813,15 +1177,40 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     return (NSInteger)self.group.items.count;
 }
 
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    return @"设置项";
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    NSString *subtitle = self.group.subtitle ?: @"";
+    if (subtitle.length == 0) return @"开关、滑块与文本修改后立即保存。";
+    return [NSString stringWithFormat:@"%@。开关、滑块与文本修改后立即保存。", subtitle];
+}
+
+- (void)tableView:(UITableView *)tableView
+    willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
+    DYLiteStyleHeaderFooterView(view, YES);
+}
+
+- (void)tableView:(UITableView *)tableView
+    willDisplayFooterView:(UIView *)view forSection:(NSInteger)section {
+    DYLiteStyleHeaderFooterView(view, NO);
+}
+
+- (UIStatusBarStyle)preferredStatusBarStyle {
+    if (@available(iOS 13.0, *)) return UIStatusBarStyleDarkContent;
+    return UIStatusBarStyleDefault;
+}
+
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
     DYLiteItem *item = self.group.items[(NSUInteger)indexPath.row];
     switch (item.kind) {
-        case DYLiteItemKindSlider: return 82.0;
-        case DYLiteItemKindText: return 58.0;
-        case DYLiteItemKindSwitch: return 54.0;
-        case DYLiteItemKindAction: return 54.0;
+        case DYLiteItemKindSlider: return 84.0;
+        case DYLiteItemKindText: return 60.0;
+        case DYLiteItemKindSwitch: return 56.0;
+        case DYLiteItemKindAction: return 56.0;
     }
-    return 54.0;
+    return 56.0;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -830,13 +1219,17 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
                                                             forIndexPath:indexPath];
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
     cell.textLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightMedium];
+    [cell applyCardPositionForRow:indexPath.row
+                            count:(NSInteger)self.group.items.count];
 
     switch (item.kind) {
         case DYLiteItemKindSwitch: {
             cell.textLabel.text = item.title;
             UISwitch *toggle = [[UISwitch alloc] init];
             toggle.on = DYLBool(item.key, item.defaultBool);
-            toggle.onTintColor = [UIColor colorWithRed:0.10 green:0.75 blue:0.65 alpha:1.0];
+            toggle.onTintColor = DYLiteAccentColor();
+            toggle.tintColor = DYLiteMilkTeaColorWithAlpha(0.30);
+            toggle.thumbTintColor = [UIColor whiteColor];
             toggle.accessibilityIdentifier = item.key;
             [toggle addTarget:self action:@selector(switchChanged:)
              forControlEvents:UIControlEventValueChanged];
@@ -878,14 +1271,14 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 
     UILabel *titleLabel = [[UILabel alloc] init];
     titleLabel.text = item.title;
-    titleLabel.textColor = [UIColor whiteColor];
+    titleLabel.textColor = DYLiteTextPrimaryColor();
     titleLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightMedium];
     titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [cell.contentView addSubview:titleLabel];
 
     UILabel *valueLabel = [[UILabel alloc] init];
     valueLabel.text = [self valueTextForItem:item value:value];
-    valueLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.75];
+    valueLabel.textColor = DYLiteAccentDeepColor();
     valueLabel.font = [UIFont monospacedDigitSystemFontOfSize:15.0 weight:UIFontWeightRegular];
     valueLabel.textAlignment = NSTextAlignmentRight;
     valueLabel.translatesAutoresizingMaskIntoConstraints = NO;
@@ -895,8 +1288,9 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     slider.minimumValue = (float)item.minimumValue;
     slider.maximumValue = (float)item.maximumValue;
     slider.value = (float)value;
-    slider.minimumTrackTintColor = [UIColor colorWithRed:0.10 green:0.75 blue:0.65 alpha:1.0];
-    slider.maximumTrackTintColor = [UIColor colorWithWhite:1.0 alpha:0.30];
+    slider.minimumTrackTintColor = DYLiteAccentColor();
+    slider.maximumTrackTintColor = DYLiteMilkTeaColorWithAlpha(0.28);
+    slider.thumbTintColor = [UIColor whiteColor];
     slider.accessibilityIdentifier = item.key;
     slider.translatesAutoresizingMaskIntoConstraints = NO;
     [slider addTarget:self action:@selector(sliderChanged:)
@@ -922,7 +1316,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 
     UILabel *titleLabel = [[UILabel alloc] init];
     titleLabel.text = item.title;
-    titleLabel.textColor = [UIColor whiteColor];
+    titleLabel.textColor = DYLiteTextPrimaryColor();
     titleLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightMedium];
     [titleLabel setContentHuggingPriority:UILayoutPriorityRequired
                                   forAxis:UILayoutConstraintAxisHorizontal];
@@ -932,20 +1326,33 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     UITextField *textField = [[UITextField alloc] init];
     textField.text = DYLString(item.key) ?: @"";
     textField.placeholder = @"输入关键词";
-    textField.textColor = [UIColor whiteColor];
-    textField.tintColor = [UIColor whiteColor];
+    textField.textColor = DYLiteTextPrimaryColor();
+    textField.tintColor = DYLiteAccentDeepColor();
     textField.textAlignment = NSTextAlignmentRight;
     textField.font = [UIFont systemFontOfSize:15.0];
     textField.returnKeyType = UIReturnKeyDone;
     textField.autocorrectionType = UITextAutocorrectionTypeNo;
+    textField.keyboardAppearance = UIKeyboardAppearanceLight;
+    textField.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.55];
+    textField.layer.cornerRadius = 10.0;
+    if (@available(iOS 13.0, *)) {
+        textField.layer.cornerCurve = kCACornerCurveContinuous;
+    }
+    textField.layer.borderWidth = 0.75;
+    textField.layer.borderColor = DYLiteMilkTeaColorWithAlpha(0.25).CGColor;
+    UIView *fieldPadLeft = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 10.0, 1.0)];
+    textField.leftView = fieldPadLeft;
+    textField.leftViewMode = UITextFieldViewModeAlways;
+    UIView *fieldPadRight = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 10.0, 1.0)];
+    textField.rightView = fieldPadRight;
+    textField.rightViewMode = UITextFieldViewModeAlways;
     textField.accessibilityIdentifier = item.key;
     textField.delegate = self;
     textField.translatesAutoresizingMaskIntoConstraints = NO;
     if (@available(iOS 13.0, *)) {
         textField.attributedPlaceholder =
             [[NSAttributedString alloc] initWithString:@"输入关键词"
-                                            attributes:@{NSForegroundColorAttributeName:
-                                                             [UIColor colorWithWhite:1.0 alpha:0.45]}];
+                                            attributes:@{NSForegroundColorAttributeName: DYLiteTextTertiaryColor()}];
     }
     [textField addTarget:self action:@selector(textFieldChanged:)
         forControlEvents:UIControlEventEditingChanged];
@@ -958,6 +1365,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
         [textField.leadingAnchor constraintEqualToAnchor:titleLabel.trailingAnchor constant:16.0],
         [textField.trailingAnchor constraintEqualToAnchor:guide.trailingAnchor],
         [textField.centerYAnchor constraintEqualToAnchor:cell.contentView.centerYAnchor],
+        [textField.heightAnchor constraintEqualToConstant:34.0],
     ]];
 }
 
@@ -1026,8 +1434,9 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 
 @interface DYLiteSettingsViewController () <UITableViewDataSource, UITableViewDelegate>
 @property (nonatomic, strong) UITableView *tableView;
-@property (nonatomic, strong) CAGradientLayer *gradientLayer;
+@property (nonatomic, strong) DYLiteBackdropView *backdropView;
 @property (nonatomic, strong) UIView *heroView;
+@property (nonatomic, weak) DYLiteFlowBorderView *heroFlowBorderView;
 @property (nonatomic, strong) UILabel *authPillLabel;
 @end
 
@@ -1093,8 +1502,9 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"DYLite";
-    self.gradientLayer = DYLiteMakeGradientLayer();
-    [self.view.layer insertSublayer:self.gradientLayer atIndex:0];
+    DYLiteApplyLightAppearance(self);
+    self.backdropView = [[DYLiteBackdropView alloc] initWithFrame:self.view.bounds];
+    [self.view addSubview:self.backdropView];
 
     UIBarButtonItem *closeItem = nil;
     if (@available(iOS 13.0, *)) {
@@ -1111,8 +1521,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 
     self.tableView = [[UITableView alloc] initWithFrame:self.view.bounds style:DYLiteTableStyle()];
     self.tableView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    self.tableView.backgroundColor = [UIColor clearColor];
-    self.tableView.separatorColor = [UIColor colorWithWhite:1.0 alpha:0.12];
+    DYLiteStyleTableView(self.tableView);
     self.tableView.dataSource = self;
     self.tableView.delegate = self;
     [self.tableView registerClass:[DYLiteGlassCell class] forCellReuseIdentifier:@"DYLiteCell"];
@@ -1125,6 +1534,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     DYLiteStyleNavigationBar(self);
+    [self.heroFlowBorderView startAnimating];
     [self refreshAuthUI];
     [self.tableView reloadData];
     // Throttled inside DYLiteAuth; installs features once authorized.
@@ -1136,12 +1546,22 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     }];
 }
 
+- (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    [self.heroFlowBorderView stopAnimating];
+}
+
+- (UIStatusBarStyle)preferredStatusBarStyle {
+    if (@available(iOS 13.0, *)) return UIStatusBarStyleDarkContent;
+    return UIStatusBarStyleDefault;
+}
+
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    self.gradientLayer.frame = self.view.bounds;
+    self.backdropView.frame = self.view.bounds;
     CGFloat width = CGRectGetWidth(self.tableView.bounds);
     if (width > 0 && fabs(CGRectGetWidth(self.heroView.frame) - width) > 0.5) {
-        self.heroView.frame = CGRectMake(0.0, 0.0, width, 176.0);
+        self.heroView.frame = CGRectMake(0.0, 0.0, width, kDYLiteHeroHeight);
         self.tableView.tableHeaderView = self.heroView;
     }
 }
@@ -1153,10 +1573,11 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 #pragma mark Hero card
 
 - (UIView *)makeHeroView {
-    UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 320.0, 176.0)];
+    UIView *container = [[UIView alloc]
+        initWithFrame:CGRectMake(0.0, 0.0, 320.0, kDYLiteHeroHeight)];
     container.backgroundColor = [UIColor clearColor];
 
-    UIVisualEffectView *card = DYLiteMakeGlassView(24.0);
+    UIVisualEffectView *card = DYLiteMakeGlassView(kDYLiteHeroCornerRadius, YES);
     card.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:card];
     [NSLayoutConstraint activateConstraints:@[
@@ -1166,60 +1587,106 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
         [card.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-8.0],
     ]];
 
+    DYLiteFlowBorderView *flowBorder =
+        [[DYLiteFlowBorderView alloc] initWithCornerRadius:kDYLiteHeroCornerRadius];
+    flowBorder.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:flowBorder];
+    [NSLayoutConstraint activateConstraints:@[
+        [flowBorder.topAnchor constraintEqualToAnchor:card.topAnchor],
+        [flowBorder.leadingAnchor constraintEqualToAnchor:card.leadingAnchor],
+        [flowBorder.trailingAnchor constraintEqualToAnchor:card.trailingAnchor],
+        [flowBorder.bottomAnchor constraintEqualToAnchor:card.bottomAnchor],
+    ]];
+    self.heroFlowBorderView = flowBorder;
+
     UIView *content = card.contentView;
+
+    UIView *avatarWrap = [[UIView alloc] init];
+    avatarWrap.layer.cornerRadius = 32.0;
+    avatarWrap.layer.borderWidth = 1.5;
+    avatarWrap.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.80].CGColor;
+    avatarWrap.clipsToBounds = YES;
+    avatarWrap.translatesAutoresizingMaskIntoConstraints = NO;
+    [content addSubview:avatarWrap];
+    CAGradientLayer *avatarGradient = [CAGradientLayer layer];
+    avatarGradient.colors = @[
+        (id)[UIColor colorWithRed:1.00 green:0.62 blue:0.45 alpha:1.0].CGColor,
+        (id)[UIColor colorWithRed:1.00 green:0.45 blue:0.55 alpha:1.0].CGColor,
+    ];
+    avatarGradient.startPoint = CGPointMake(0.0, 0.0);
+    avatarGradient.endPoint = CGPointMake(1.0, 1.0);
+    avatarGradient.frame = CGRectMake(0.0, 0.0, 64.0, 64.0);
+    [avatarWrap.layer addSublayer:avatarGradient];
 
     UILabel *avatar = [[UILabel alloc] init];
     avatar.text = @"不";
     avatar.textAlignment = NSTextAlignmentCenter;
     avatar.textColor = [UIColor whiteColor];
     avatar.font = [UIFont systemFontOfSize:28.0 weight:UIFontWeightBold];
-    avatar.backgroundColor = [UIColor colorWithRed:0.10 green:0.65 blue:0.60 alpha:0.85];
-    avatar.layer.cornerRadius = 32.0;
-    avatar.layer.borderWidth = 1.5;
-    avatar.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.55].CGColor;
-    avatar.clipsToBounds = YES;
+    avatar.backgroundColor = [UIColor clearColor];
     avatar.translatesAutoresizingMaskIntoConstraints = NO;
-    [content addSubview:avatar];
+    [avatarWrap addSubview:avatar];
+    [NSLayoutConstraint activateConstraints:@[
+        [avatar.leadingAnchor constraintEqualToAnchor:avatarWrap.leadingAnchor],
+        [avatar.trailingAnchor constraintEqualToAnchor:avatarWrap.trailingAnchor],
+        [avatar.topAnchor constraintEqualToAnchor:avatarWrap.topAnchor],
+        [avatar.bottomAnchor constraintEqualToAnchor:avatarWrap.bottomAnchor],
+    ]];
 
     UILabel *nameLabel = [[UILabel alloc] init];
     nameLabel.text = @"不吃香菜";
-    nameLabel.textColor = [UIColor whiteColor];
+    nameLabel.textColor = DYLiteTextPrimaryColor();
     nameLabel.font = [UIFont systemFontOfSize:22.0 weight:UIFontWeightBold];
     nameLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [content addSubview:nameLabel];
 
     UILabel *idLabel = [[UILabel alloc] init];
     idLabel.text = @"抖音号 SwoonLT";
-    idLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.72];
+    idLabel.textColor = DYLiteTextSecondaryColor();
     idLabel.font = [UIFont systemFontOfSize:14.0];
     idLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [content addSubview:idLabel];
 
+    UILabel *chip = [[UILabel alloc] init];
+    chip.text = @"DYLite";
+    chip.textAlignment = NSTextAlignmentCenter;
+    chip.font = [UIFont systemFontOfSize:12.0 weight:UIFontWeightSemibold];
+    chip.textColor = DYLiteMilkTeaColorWithAlpha(0.95);
+    chip.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.50];
+    chip.layer.cornerRadius = 12.0;
+    chip.layer.borderWidth = 0.75;
+    chip.layer.borderColor = DYLiteMilkTeaColorWithAlpha(0.30).CGColor;
+    chip.clipsToBounds = YES;
+    chip.translatesAutoresizingMaskIntoConstraints = NO;
+    [content addSubview:chip];
+
     UILabel *pill = [[UILabel alloc] init];
     pill.textAlignment = NSTextAlignmentCenter;
     pill.font = [UIFont systemFontOfSize:13.0 weight:UIFontWeightSemibold];
-    pill.textColor = [UIColor whiteColor];
-    pill.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.18];
     pill.layer.cornerRadius = 13.0;
     pill.layer.borderWidth = 1.0;
-    pill.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.35].CGColor;
     pill.clipsToBounds = YES;
     pill.translatesAutoresizingMaskIntoConstraints = NO;
     [content addSubview:pill];
     self.authPillLabel = pill;
 
     [NSLayoutConstraint activateConstraints:@[
-        [avatar.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:18.0],
-        [avatar.topAnchor constraintEqualToAnchor:content.topAnchor constant:20.0],
-        [avatar.widthAnchor constraintEqualToConstant:64.0],
-        [avatar.heightAnchor constraintEqualToConstant:64.0],
-        [nameLabel.leadingAnchor constraintEqualToAnchor:avatar.trailingAnchor constant:14.0],
-        [nameLabel.topAnchor constraintEqualToAnchor:avatar.topAnchor constant:6.0],
-        [nameLabel.trailingAnchor constraintLessThanOrEqualToAnchor:content.trailingAnchor constant:-16.0],
+        [avatarWrap.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:18.0],
+        [avatarWrap.topAnchor constraintEqualToAnchor:content.topAnchor constant:20.0],
+        [avatarWrap.widthAnchor constraintEqualToConstant:64.0],
+        [avatarWrap.heightAnchor constraintEqualToConstant:64.0],
+        [nameLabel.leadingAnchor constraintEqualToAnchor:avatarWrap.trailingAnchor constant:14.0],
+        [nameLabel.topAnchor constraintEqualToAnchor:avatarWrap.topAnchor constant:6.0],
+        [nameLabel.trailingAnchor constraintLessThanOrEqualToAnchor:chip.leadingAnchor constant:-10.0],
         [idLabel.leadingAnchor constraintEqualToAnchor:nameLabel.leadingAnchor],
         [idLabel.topAnchor constraintEqualToAnchor:nameLabel.bottomAnchor constant:4.0],
+        [idLabel.trailingAnchor constraintLessThanOrEqualToAnchor:content.trailingAnchor constant:-16.0],
+        [chip.trailingAnchor constraintEqualToAnchor:content.trailingAnchor constant:-16.0],
+        [chip.topAnchor constraintEqualToAnchor:content.topAnchor constant:16.0],
+        [chip.heightAnchor constraintEqualToConstant:24.0],
+        [chip.widthAnchor constraintGreaterThanOrEqualToConstant:64.0],
         [pill.leadingAnchor constraintEqualToAnchor:content.leadingAnchor constant:18.0],
-        [pill.topAnchor constraintEqualToAnchor:avatar.bottomAnchor constant:16.0],
+        [pill.topAnchor constraintEqualToAnchor:avatarWrap.bottomAnchor constant:16.0],
         [pill.heightAnchor constraintEqualToConstant:26.0],
         [pill.widthAnchor constraintGreaterThanOrEqualToConstant:150.0],
         [pill.bottomAnchor constraintLessThanOrEqualToAnchor:content.bottomAnchor constant:-16.0],
@@ -1233,35 +1700,109 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     BOOL authorized = [DYLiteAuth isAuthorized];
     self.authPillLabel.text = authorized ? @"  已授权 · 已关注作者  " : @"  未授权 · 关注作者解锁  ";
     self.authPillLabel.backgroundColor = authorized
-        ? [UIColor colorWithRed:0.10 green:0.70 blue:0.45 alpha:0.55]
-        : [UIColor colorWithRed:0.85 green:0.45 blue:0.15 alpha:0.55];
+        ? [UIColor colorWithRed:0.35 green:0.75 blue:0.50 alpha:0.18]
+        : DYLiteAccentColorWithAlpha(0.18);
+    self.authPillLabel.textColor = authorized
+        ? [UIColor colorWithRed:0.16 green:0.48 blue:0.30 alpha:1.0]
+        : DYLiteAccentDeepColor();
+    self.authPillLabel.layer.borderColor = authorized
+        ? [UIColor colorWithRed:0.35 green:0.75 blue:0.50 alpha:0.45].CGColor
+        : DYLiteAccentColorWithAlpha(0.45).CGColor;
 }
 
 #pragma mark Data source
 
+// Category sections over DYLiteAllGroups(), in the original group order:
+// every group keeps its row, title, subtitle, icon and destination; only
+// the section grouping/header/footer presentation changes. The last
+// category absorbs any groups beyond the known thirteen so no entry can
+// be dropped if the group list grows.
+- (NSArray<NSDictionary *> *)rootSections {
+    NSUInteger groupCount = DYLiteAllGroups().count;
+    NSArray<NSDictionary *> *specs = @[
+        @{@"title": @"常用功能",
+          @"footer": @"设置即时生效，点按分组进入子页调整。",
+          @"location": @0, @"length": @4},
+        @{@"title": @"直播、媒体与播放",
+          @"footer": @"",
+          @"location": @4, @"length": @3},
+        @{@"title": @"社交与工具",
+          @"footer": @"",
+          @"location": @7, @"length": @2},
+        @{@"title": @"外观与样式",
+          @"footer": @"",
+          @"location": @9, @"length": @3},
+        @{@"title": @"全部功能",
+          @"footer": @"对照补齐面板与散项开关都在这一组。",
+          @"location": @12,
+          @"length": @(groupCount > 12 ? groupCount - 12 : 0)},
+    ];
+    NSMutableArray<NSDictionary *> *sections = [NSMutableArray array];
+    for (NSDictionary *spec in specs) {
+        NSUInteger location = [spec[@"location"] unsignedIntegerValue];
+        NSUInteger length = [spec[@"length"] unsignedIntegerValue];
+        if (location >= groupCount) continue;
+        length = MIN(length, groupCount - location);
+        if (length == 0) continue;
+        [sections addObject:@{
+            @"title": spec[@"title"],
+            @"footer": spec[@"footer"],
+            @"range": [NSValue valueWithRange:NSMakeRange(location, length)],
+        }];
+    }
+    return sections;
+}
+
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    return 2; // Groups, then authorization.
+    return (NSInteger)[self rootSections].count + 1; // Categories, then authorization.
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (section == 0) return (NSInteger)DYLiteAllGroups().count;
+    NSArray<NSDictionary *> *sections = [self rootSections];
+    if (section < (NSInteger)sections.count) {
+        return (NSInteger)[sections[(NSUInteger)section][@"range"] rangeValue].length;
+    }
     return 1;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return section == 0 ? @"功能分组" : @"授权";
+    NSArray<NSDictionary *> *sections = [self rootSections];
+    if (section < (NSInteger)sections.count) {
+        return sections[(NSUInteger)section][@"title"];
+    }
+    return @"授权";
+}
+
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    NSArray<NSDictionary *> *sections = [self rootSections];
+    if (section < (NSInteger)sections.count) {
+        NSString *footer = sections[(NSUInteger)section][@"footer"];
+        return footer.length > 0 ? footer : nil;
+    }
+    return @"关注作者后解锁全部功能，授权状态会在进入页面时自动校验。";
 }
 
 - (void)tableView:(UITableView *)tableView
     willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
-    if ([view isKindOfClass:[UITableViewHeaderFooterView class]]) {
-        ((UITableViewHeaderFooterView *)view).textLabel.textColor =
-            [UIColor colorWithWhite:1.0 alpha:0.75];
-    }
+    DYLiteStyleHeaderFooterView(view, YES);
+}
+
+- (void)tableView:(UITableView *)tableView
+    willDisplayFooterView:(UIView *)view forSection:(NSInteger)section {
+    DYLiteStyleHeaderFooterView(view, NO);
+}
+
+- (DYLiteGroup *)groupForIndexPath:(NSIndexPath *)indexPath {
+    NSArray<NSDictionary *> *sections = [self rootSections];
+    if (indexPath.section >= (NSInteger)sections.count) return nil;
+    NSRange range = [sections[(NSUInteger)indexPath.section][@"range"] rangeValue];
+    NSUInteger groupIndex = range.location + (NSUInteger)indexPath.row;
+    if (groupIndex >= DYLiteAllGroups().count) return nil;
+    return DYLiteAllGroups()[groupIndex];
 }
 
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-    return indexPath.section == 0 ? 62.0 : 58.0;
+    return [self groupForIndexPath:indexPath] ? 66.0 : 62.0;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -1271,14 +1812,21 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     cell.textLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightSemibold];
     cell.detailTextLabel.font = [UIFont systemFontOfSize:13.0];
+    [cell applyCardPositionForRow:indexPath.row
+                            count:[self tableView:tableView
+                          numberOfRowsInSection:indexPath.section]];
 
-    if (indexPath.section == 0) {
-        DYLiteGroup *group = DYLiteAllGroups()[(NSUInteger)indexPath.row];
+    DYLiteGroup *group = [self groupForIndexPath:indexPath];
+    if (group) {
         cell.textLabel.text = group.title;
         cell.detailTextLabel.text = group.subtitle;
         if (@available(iOS 13.0, *)) {
-            cell.imageView.image = [UIImage systemImageNamed:group.symbolName];
-            cell.imageView.tintColor = [UIColor whiteColor];
+            UIImageSymbolConfiguration *configuration =
+                [UIImageSymbolConfiguration configurationWithPointSize:17.0
+                                                                weight:UIImageSymbolWeightSemibold];
+            cell.imageView.image = [UIImage systemImageNamed:group.symbolName
+                                           withConfiguration:configuration];
+            cell.imageView.tintColor = DYLiteAccentDeepColor();
         }
     } else {
         BOOL authorized = [DYLiteAuth isAuthorized];
@@ -1287,9 +1835,13 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
             ? @"全部功能已解锁 · 点击重新校验"
             : @"点击关注作者，解锁全部功能";
         if (@available(iOS 13.0, *)) {
+            UIImageSymbolConfiguration *configuration =
+                [UIImageSymbolConfiguration configurationWithPointSize:17.0
+                                                                weight:UIImageSymbolWeightSemibold];
             cell.imageView.image = [UIImage systemImageNamed:
-                authorized ? @"checkmark.shield.fill" : @"person.badge.plus"];
-            cell.imageView.tintColor = [UIColor whiteColor];
+                authorized ? @"checkmark.shield.fill" : @"person.badge.plus"
+                                           withConfiguration:configuration];
+            cell.imageView.tintColor = DYLiteAccentDeepColor();
         }
     }
     return cell;
@@ -1299,8 +1851,8 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    if (indexPath.section == 0) {
-        DYLiteGroup *group = DYLiteAllGroups()[(NSUInteger)indexPath.row];
+    DYLiteGroup *group = [self groupForIndexPath:indexPath];
+    if (group) {
         DYLiteGroupViewController *page = [[DYLiteGroupViewController alloc] initWithGroup:group];
         [self.navigationController pushViewController:page animated:YES];
         return;

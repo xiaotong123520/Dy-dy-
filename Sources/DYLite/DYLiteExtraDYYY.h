@@ -26,7 +26,12 @@
 //      每条只跳一次可回看；低赞/关键词/图文/直播已由旧模块覆盖）
 //  IP属地       extra.dyyy.ip.*     时间+属地胶囊（模型 ipLocation/
 //      createTime 探针）、样式 0素/1胶囊/2描边、颜色 hex、随机渐变、
-//      纵向偏移；国外解析账号仅存配置，不内置第三方查询
+//      纵向偏移；模型无属地且 geoUser 非空时兜底查当前出口 IP 属地：
+//      geoUser 以 http 开头 = 用户自备解析接口 URL（原样请求，解析
+//      JSON 的 country/region/city/location）；否则 = 国外解析账号名，
+//      仅在胶囊本地标注、绝不外发，出口属地查 ip-api 公开接口
+//      （免费版 HTTPS 不可用，失败自动切 ipapi.co HTTPS 接口）。
+//      10 分钟缓存、失败静默、异步请求不阻塞扫描、结果回主线程。
 //  弹幕/背景    extra.dyyy.danmu.*  视频弹幕改色（hex/random）、
 //      旋转彩虹、视频背景颜色
 //  进度         extra.dyyy.progress.* 进度时长标签（样式/颜色/纵轴）、

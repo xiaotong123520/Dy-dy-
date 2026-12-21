@@ -52,6 +52,9 @@
 #import "DYLiteGapDYYYHide.h"
 #import "DYLiteGapDYYYAction.h"
 #import "DYLiteGapCards.h"
+#import "DYLiteFixCopyBio.h"
+#import "DYLiteFixCopyDesc.h"
+#import "DYLiteFixCopyMusic.h"
 
 static NSString * const kDYLSettingsIdentifier = @"DYLite.Settings";
 static const NSInteger kDYLSettingsCellType = 26;
@@ -694,6 +697,9 @@ static void DYLiteInstallEntry(void) {
     DYLRegisterFeatureInstaller(@"gapDYYYHide", ^{ DYLiteGapDYYYHideInstall(); });
     DYLRegisterFeatureInstaller(@"gapDYYYAction", ^{ DYLiteGapDYYYActionInstall(); });
     DYLRegisterFeatureInstaller(@"gapCards", ^{ DYLiteGapCardsInstall(); });
+    DYLRegisterFeatureInstaller(@"fixCopyBio", ^{ DYLiteFixCopyBioInstall(); });
+    DYLRegisterFeatureInstaller(@"fixCopyDesc", ^{ DYLiteFixCopyDescInstall(); });
+    DYLRegisterFeatureInstaller(@"fixCopyMusic", ^{ DYLiteFixCopyMusicInstall(); });
     @autoreleasepool {
         if (DYLiteIsHostApp()) {
             DYLiteInstallEntry();

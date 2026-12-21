@@ -64,6 +64,7 @@ extern "C" void DYLiteExtraToolsPresentBackup(void);
 extern "C" void DYLiteExtraToolsPresentSearch(void);
 extern "C" void DYLiteExtraToolsPresentAIComment(void);
 extern "C" void DYLiteExtraToolsPresentAccount(void);
+extern "C" void DYLiteExtraToolsPresentStorage(void);
 extern "C" void DYLiteExtraToolsPresentHelp(void);
 #else
 void DYLiteExtraToolsPresentPanel(void);
@@ -72,6 +73,7 @@ void DYLiteExtraToolsPresentBackup(void);
 void DYLiteExtraToolsPresentSearch(void);
 void DYLiteExtraToolsPresentAIComment(void);
 void DYLiteExtraToolsPresentAccount(void);
+void DYLiteExtraToolsPresentStorage(void);
 void DYLiteExtraToolsPresentHelp(void);
 #endif
 

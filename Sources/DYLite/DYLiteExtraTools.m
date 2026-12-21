@@ -801,7 +801,7 @@ static NSArray<NSDictionary *> *DYLXCatalog(void) {
     else if ([action isEqualToString:@"ai"]) DYLiteExtraToolsPresentAIComment();
     else if ([action isEqualToString:@"account"]) DYLiteExtraToolsPresentAccount();
     else if ([action isEqualToString:@"storage"])
-        DYLXPresent([[DYLXStorageVC alloc] init]);
+        DYLiteExtraToolsPresentStorage();
     else DYLiteExtraToolsPresentHelp();
 }
 @end
@@ -1381,7 +1381,7 @@ static void DYLXAIHistoryAdd(NSString *draft) {
             case 3: DYLiteExtraToolsPresentAIComment(); break;
             case 4: DYLiteExtraToolsPresentAccount(); break;
             case 5: DYLXPresent([[DYLXListPlanVC alloc] init]); break;
-            case 6: DYLXPresent([[DYLXStorageVC alloc] init]); break;
+            case 6: DYLiteExtraToolsPresentStorage(); break;
             default: DYLiteExtraToolsPresentHelp(); break;
         }
     };
@@ -1407,6 +1407,17 @@ void DYLiteExtraToolsPresentSearch(void) {
         return;
     }
     DYLXPresent([[DYLXSearchVC alloc] init]);
+}
+void DYLiteExtraToolsPresentStorage(void) {
+    if (!DYLBool(kStorage, NO)) {
+        DYLXToast(@"存储占用未开启，先在工具面板打开开关");
+        // Already on the panel (its own action row): stay put, the
+        // switch is right there -- don't stack a second panel.
+        if (![DYLTopVC() isKindOfClass:[DYLXPanelVC class]])
+            DYLiteExtraToolsPresentPanel();
+        return;
+    }
+    DYLXPresent([[DYLXStorageVC alloc] init]);
 }
 void DYLiteExtraToolsPresentAIComment(void) {
     DYLXPresent([[DYLXAIVC alloc] init]);

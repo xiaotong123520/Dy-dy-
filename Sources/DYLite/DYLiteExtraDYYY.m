@@ -209,7 +209,7 @@ static const DYYYValRow kValRows[] = {
  {"ip.style","属地标签样式0素1胶囊2描边","IP属地","d","1"},
  {"ip.color","属地标签颜色hex","IP属地","s","#FFFFFF"},
  {"ip.offsetY","属地上移距离","IP属地","d","3"},
- {"ip.geoUser","国外解析账号(仅存配置)","IP属地","s",""},
+ {"ip.geoUser","国外解析账号/接口URL","IP属地","s","填账号名或接口URL"},
  {"danmu.color","自定弹幕颜色hex/random","弹幕与背景","s","#FFD60A"},
  {"danmu.bgColor","视频背景颜色hex(空关)","弹幕与背景","s","#000000"},
  {"progress.style","进度样式0时分1剩余2百分比","进度","d","0"},
@@ -519,6 +519,150 @@ static NSString *DY3FmtTime(double s) {
                      : [NSString stringWithFormat:@"%d:%02d", t / 60, t % 60];
 }
 
+#pragma mark - IP geo fallback (extra.dyyy.ip.geoUser)
+
+// Only reached when ip.on is on and the model probe found no location.
+// geoUser semantics (never leak the account as a credential):
+//  - "http(s)://..." = the user's own geo-lookup endpoint, requested
+//    as-is (any account/key in it is the user's own, sent only there);
+//    JSON country/region/city/location fields are parsed.
+//  - anything else = a foreign geo-service account name. It is NOT
+//    sent anywhere (no query param, no header); the current egress IP
+//    location comes from ip-api's public endpoint (ipapi.co HTTPS
+//    fallback, see DY3GeoFetch) and the account name is only annotated
+//    locally in the chip.
+// Success is cached 10 min per geoUser value; a stale value is shown
+// while refreshing. Failure is silent and backs off 60 s so the 0.5 s
+// scan cannot hammer the service. The request is async (scan never
+// blocks) and the result is stored on the main queue; the next scan
+// tick (<=0.5 s) picks it up. All cache state is main-thread only.
+static NSString *gGeoCacheLoc = nil;   // raw location text
+static NSString *gGeoCacheKey = nil;   // geoUser it belongs to
+static NSDate *gGeoCacheAt = nil;
+static NSString *gGeoLastTryKey = nil;
+static NSDate *gGeoLastTryAt = nil;
+static BOOL gGeoInFlight = NO;
+
+static NSString *DY3GeoTrim(NSString *s) {
+    return [s stringByTrimmingCharactersInSet:
+        NSCharacterSet.whitespaceAndNewlineCharacterSet] ?: @"";
+}
+static NSString *DY3GeoField(NSDictionary *d, NSArray<NSString *> *keys) {
+    for (NSString *k in keys) {
+        id v = d[k];
+        if ([v isKindOfClass:[NSString class]] && DY3GeoTrim(v).length)
+            return DY3GeoTrim(v);
+        if ([v isKindOfClass:[NSNumber class]]) return [v stringValue];
+    }
+    return nil;
+}
+static NSString *DY3GeoParse(NSData *data) {
+    if (!data.length) return nil;
+    id obj = [NSJSONSerialization JSONObjectWithData:data options:0
+                                               error:nil];
+    if (![obj isKindOfClass:[NSDictionary class]]) return nil;
+    NSDictionary *d = obj;
+    NSString *status = DY3GeoField(d, @[@"status"]);
+    if ([status.lowercaseString isEqualToString:@"fail"]) return nil;
+    // Some user endpoints wrap the payload in {"data": {...}}.
+    if (!DY3GeoField(d, @[@"location", @"country", @"country_name",
+                          @"countryName"]) &&
+        [d[@"data"] isKindOfClass:[NSDictionary class]])
+        d = d[@"data"];
+    NSString *loc = DY3GeoField(d, @[@"location", @"ipLocation",
+                                     @"ip_location", @"address"]);
+    if (loc.length) return loc;
+    NSMutableArray<NSString *> *parts = [NSMutableArray array];
+    // country_name/countryName first: ipapi.co's "country" is a code.
+    for (NSString *v in @[DY3GeoField(d, @[@"country_name", @"countryName",
+                                           @"country"]) ?: @"",
+                          DY3GeoField(d, @[@"regionName", @"region",
+                                           @"region_name", @"province",
+                                           @"state"]) ?: @"",
+                          DY3GeoField(d, @[@"city", @"cityName"]) ?: @""])
+        if (v.length && ![parts containsObject:v]) [parts addObject:v];
+    return parts.count ? [parts componentsJoinedByString:@" "] : nil;
+}
+// One async lookup; stores into the cache on the main queue. The
+// account-name branch first tries ip-api, but its free tier is
+// HTTP-only (HTTPS answers 403, plain HTTP is ATS-blocked in-app), so
+// on failure it falls back to ipapi.co's HTTPS public endpoint. The
+// account name is sent to neither.
+static void DY3GeoFetch(NSString *user, NSURL *url, BOOL allowFallback) {
+    NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:url];
+    req.timeoutInterval = 8;
+    req.cachePolicy = NSURLRequestReloadIgnoringLocalCacheData;
+    [req setValue:@"application/json" forHTTPHeaderField:@"Accept"];
+    NSURLSessionConfiguration *cfg =
+        NSURLSessionConfiguration.ephemeralSessionConfiguration;
+    cfg.timeoutIntervalForRequest = 8;
+    [[[NSURLSession sessionWithConfiguration:cfg]
+        dataTaskWithRequest:req
+        completionHandler:^(NSData *data, NSURLResponse *resp,
+                            NSError *err) {
+        NSInteger code = [resp isKindOfClass:[NSHTTPURLResponse class]]
+            ? [(NSHTTPURLResponse *)resp statusCode] : 0;
+        NSString *loc = (!err && code >= 200 && code < 300)
+            ? DY3GeoParse(data) : nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            // Drop the result if geoUser changed mid-flight; failure
+            // keeps any same-key stale cache and stays silent.
+            BOOL current = [DY3GeoTrim(DY3Str("ip.geoUser"))
+                isEqualToString:user];
+            if (loc.length && current) {
+                gGeoCacheLoc = [loc copy];
+                gGeoCacheKey = [user copy];
+                gGeoCacheAt = NSDate.date;
+                gGeoInFlight = NO;
+            } else if (!loc.length && allowFallback && current) {
+                DY3GeoFetch(user,
+                    [NSURL URLWithString:@"https://ipapi.co/json/"], NO);
+            } else gGeoInFlight = NO;
+        });
+    }] resume];
+}
+// Chip text for the egress-IP fallback, or nil (silent). Kicks off the
+// async refresh when the cache is missing/stale; never blocks the scan.
+static NSString *DY3GeoFallbackPart(void) {
+    NSString *user = DY3GeoTrim(DY3Str("ip.geoUser"));
+    if (!user.length) return nil;
+    NSString *lower = user.lowercaseString;
+    BOOL isURL = [lower hasPrefix:@"http://"] ||
+                 [lower hasPrefix:@"https://"];
+    NSDate *now = NSDate.date;
+    BOOL sameKey = [gGeoCacheKey isEqualToString:user];
+    BOOL fresh = sameKey && gGeoCacheLoc.length && gGeoCacheAt &&
+        [now timeIntervalSinceDate:gGeoCacheAt] < 600; // 10 min
+    if (!fresh && !gGeoInFlight &&
+        (![gGeoLastTryKey isEqualToString:user] || !gGeoLastTryAt ||
+         [now timeIntervalSinceDate:gGeoLastTryAt] >= 60)) {
+        NSURL *url = isURL ? [NSURL URLWithString:user]
+            : [NSURL URLWithString:@"https://ip-api.com/json/"
+                   @"?lang=zh-CN&fields=status,country,regionName,city"];
+        if (url && (!isURL || url.host.length)) {
+            gGeoInFlight = YES;
+            gGeoLastTryKey = [user copy];
+            gGeoLastTryAt = now;
+            DY3GeoFetch(user, url, !isURL);
+        } else {
+            // Unusable URL: silent, but don't retry every scan tick.
+            gGeoLastTryKey = [user copy];
+            gGeoLastTryAt = now;
+        }
+    }
+    if (!sameKey || !gGeoCacheLoc.length) return nil;
+    NSString *part = [@"出口IP属地：" stringByAppendingString:gGeoCacheLoc];
+    if (!isURL) { // account name annotated locally only, never sent
+        NSString *name = user;
+        if (user.length > 24)
+            name = [[user substringToIndex:
+                [user rangeOfComposedCharacterSequenceAtIndex:24].location]
+                stringByAppendingString:@"…"];
+        part = [part stringByAppendingFormat:@"（账号：%@）", name];
+    }
+    return part;
+}
+
 static void DY3ApplyOverlays(NSArray<UIView *> *views, CGSize win) {
     // Progress duration label.
     UILabel *prog = DY3OverlayLabel(kTagProgress);
@@ -552,6 +696,7 @@ static void DY3ApplyOverlays(NSArray<UIView *> *views, CGSize win) {
         id m = DY3CurrentModel(views);
         NSString *loc = DY3ProbeString(m, @[@"ipLocation", @"ip_location",
             @"location", @"region"]);
+        loc = DY3GeoTrim(loc);
         id author = DY3Probe(m, @[@"author", @"user"]);
         if (!loc.length)
             loc = DY3ProbeString(author, @[@"ipLocation", @"ip_location",
@@ -565,7 +710,13 @@ static void DY3ApplyOverlays(NSArray<UIView *> *views, CGSize win) {
             [parts addObject:[f stringFromDate:
                 [NSDate dateWithTimeIntervalSince1970:ts]]];
         }
-        if (loc.length) [parts addObject:[@"IP属地：" stringByAppendingString:loc]];
+        loc = DY3GeoTrim(loc);
+        // Model location wins; only when it is missing does a non-empty
+        // geoUser trigger the egress-IP fallback (async, cached).
+        NSString *ipPart = loc.length
+            ? [@"IP属地：" stringByAppendingString:loc]
+            : DY3GeoFallbackPart();
+        if (ipPart.length) [parts addObject:ipPart];
         if (parts.count) {
             ip.text = [parts componentsJoinedByString:@"  "];
             int style = (int)DY3Num("ip.style", 1);
@@ -580,10 +731,11 @@ static void DY3ApplyOverlays(NSArray<UIView *> *views, CGSize win) {
                 ? [UIColor colorWithWhite:0 alpha:0.45] : UIColor.clearColor;
             ip.layer.borderWidth = style == 2 ? 1 : 0;
             ip.layer.borderColor = c.CGColor;
+            ip.lineBreakMode = NSLineBreakByTruncatingTail;
             [ip sizeToFit];
             ip.frame = CGRectMake(12,
                 win.height - 210 - DY3Num("ip.offsetY", 3),
-                ip.bounds.size.width + 16, 22);
+                MIN(ip.bounds.size.width + 16, win.width - 24), 22);
             ip.hidden = NO;
         } else ip.hidden = YES;
     } else if (ip) ip.hidden = YES;

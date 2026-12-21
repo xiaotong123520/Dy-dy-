@@ -1,7 +1,8 @@
 // DYLiteSettings.h
-// DYLite settings UI: self-drawn "liquid glass" pages (gradient background,
-// translucent blurred hero card, inset-grouped switch / slider / text rows).
-// Pure UIKit, no host-private classes.
+// DYLite settings UI: cream liquid-glass pages in a conventional
+// inset-grouped settings structure (opaque navigation bar, identity/auth
+// header card, category sections, group subpages of switch / slider / text
+// rows in joined glass cards). Pure UIKit, no host-private classes.
 
 #import <UIKit/UIKit.h>
 
