@@ -38,6 +38,7 @@
 #import "DYLiteXuuZChat.h"
 #import "DYLiteXuuZMedia.h"
 #import "DYLiteXuuZConfig.h"
+#import "DY778MergedEntry.h"
 
 #pragma mark - Models
 
@@ -1597,6 +1598,11 @@ static NSArray<NSNumber *> *DYLiteCategoryCounts(void) {
             break;
     }
     NSMutableArray<DYLiteCategoryEntry *> *all = [NSMutableArray array];
+    __weak typeof(self) weakCategorySelf = self;
+    [all addObject:[self entryTitle:@"DY778 原功能页" symbol:@"square.grid.2x2" tag:@"合并" switchKey:nil group:-1 action:^{
+        UIViewController *page = DY778SettingsController();
+        if (page) [weakCategorySelf.navigationController pushViewController:page animated:YES];
+    }]];
     for (NSNumber *n in allGroups) {
         DYLiteGroup *g = DYLiteAllGroups()[[n unsignedIntegerValue]];
         [all addObject:[self nav:g.title symbol:(g.symbolName ?: @"gearshape") group:[n integerValue]]];
