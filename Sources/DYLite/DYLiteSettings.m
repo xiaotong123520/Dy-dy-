@@ -8,6 +8,8 @@
 
 #import "DYLiteSettings.h"
 #import <QuartzCore/QuartzCore.h>
+#import <objc/message.h>
+#import <objc/runtime.h>
 #import "DYLiteCore.h"
 #import "DYLiteAuth.h"
 #import "DYLiteServices.h"
@@ -1275,6 +1277,12 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 @property (nonatomic, strong) UIView *heroView;
 @property (nonatomic, weak) DYLiteFlowBorderView *heroFlowBorderView;
 @property (nonatomic, strong) UILabel *authPillLabel;
+@property (nonatomic, strong) UIImageView *profileAvatarView;
+@property (nonatomic, strong) UILabel *profileNameLabel;
+@property (nonatomic, strong) UILabel *profileIDLabel;
+@property (nonatomic, strong) UILabel *profileBioLabel;
+@property (nonatomic, strong) UIView *profileSkeletonView;
+@property (nonatomic, assign) NSUInteger profileLoadGeneration;
 @property (nonatomic, strong) UISearchBar *featureSearch;
 @property (nonatomic, copy) NSString *featureQuery;
 @end
@@ -1416,7 +1424,102 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     [self dismissViewControllerAnimated:YES completion:nil];
 }
 
-#pragma mark Profile + search header (user screenshot)
+#pragma mark Profile + search header (user screenshot, live account)
+
+/// Safe KVC read: nil on any exception / missing key.
+static id DYLiteProfileRead(id object, NSString *key) {
+    if (!object || !key.length) return nil;
+    if ([object isKindOfClass:[NSDictionary class]]) return ((NSDictionary *)object)[key];
+    @try {
+        return [object valueForKey:key];
+    } @catch (__unused NSException *exception) {
+        return nil;
+    }
+}
+
+static NSString *DYLiteProfileString(id object, NSArray<NSString *> *keys) {
+    for (NSString *key in keys) {
+        id value = DYLiteProfileRead(object, key);
+        if ([value isKindOfClass:[NSString class]] && [(NSString *)value length]) {
+            return value;
+        }
+        if ([value isKindOfClass:[NSNumber class]]) return [value stringValue];
+    }
+    return nil;
+}
+
+/// Collects http(s) URL strings from a model value (string / NSURL /
+/// array / nested urlList-style object), depth-limited.
+static void DYLiteCollectAvatarURLs(id value, NSUInteger depth,
+                                    NSMutableOrderedSet<NSString *> *urls) {
+    if (!value || depth > 5 || urls.count >= 8) return;
+    if ([value isKindOfClass:[NSURL class]]) value = [(NSURL *)value absoluteString];
+    if ([value isKindOfClass:[NSString class]]) {
+        NSURL *url = [NSURL URLWithString:value];
+        NSString *scheme = url.scheme.lowercaseString;
+        if (([scheme isEqualToString:@"https"] || [scheme isEqualToString:@"http"]) &&
+            url.host.length) {
+            [urls addObject:value];
+        }
+        return;
+    }
+    if ([value isKindOfClass:[NSArray class]]) {
+        for (id item in (NSArray *)value) DYLiteCollectAvatarURLs(item, depth + 1, urls);
+        return;
+    }
+    for (NSString *key in @[@"urlList", @"URLList", @"url_list", @"originURLList",
+                            @"url", @"URL", @"downloadURLList"]) {
+        DYLiteCollectAvatarURLs(DYLiteProfileRead(value, key), depth + 1, urls);
+    }
+}
+
+/// Current logged-in Douyin user model via the host user service, or nil
+/// when logged out / unavailable. Read-only KVC; no Cookie/Token touched.
+static id DYLiteCurrentLoginUser(void) {
+    Class serviceClass = NSClassFromString(@"AWEUserService");
+    id service = nil;
+    for (NSString *factory in @[@"sharedService", @"sharedInstance", @"sharedManager"]) {
+        SEL sel = NSSelectorFromString(factory);
+        if (serviceClass && [serviceClass respondsToSelector:sel]) {
+            @try {
+                service = ((id (*)(id, SEL))objc_msgSend)(serviceClass, sel);
+            } @catch (__unused NSException *exception) {
+                service = nil;
+            }
+            if (service) break;
+        }
+    }
+    for (NSString *key in @[@"currentLoginUser", @"currentUser", @"loginUser",
+                            @"currentAccountUser"]) {
+        id user = DYLiteProfileRead(service, key);
+        if (user && ![user isKindOfClass:[NSString class]] &&
+            ![user isKindOfClass:[NSNumber class]]) {
+            return user;
+        }
+    }
+    Class managerClass = NSClassFromString(@"AWEProfileDataManager");
+    id manager = nil;
+    for (NSString *factory in @[@"sharedManager", @"sharedInstance", @"sharedService"]) {
+        SEL sel = NSSelectorFromString(factory);
+        if (managerClass && [managerClass respondsToSelector:sel]) {
+            @try {
+                manager = ((id (*)(id, SEL))objc_msgSend)(managerClass, sel);
+            } @catch (__unused NSException *exception) {
+                manager = nil;
+            }
+            if (manager) break;
+        }
+    }
+    for (NSString *key in @[@"currentUser", @"currentLoginUser", @"loginUser",
+                            @"user", @"profile"]) {
+        id user = DYLiteProfileRead(manager, key);
+        if (user && ![user isKindOfClass:[NSString class]] &&
+            ![user isKindOfClass:[NSNumber class]]) {
+            return user;
+        }
+    }
+    return nil;
+}
 
 - (UIView *)makeSearchHeaderView {
     UIView *container = [[UIView alloc]
@@ -1425,48 +1528,81 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     container.opaque = YES;
     container.clipsToBounds = YES;
 
-    UILabel *avatar = [[UILabel alloc] init];
-    avatar.text = @"不";
-    avatar.textAlignment = NSTextAlignmentCenter;
-    avatar.textColor = [UIColor whiteColor];
-    avatar.font = [UIFont systemFontOfSize:28.0 weight:UIFontWeightSemibold];
-    avatar.backgroundColor = [UIColor colorWithRed:0.557 green:0.557 blue:0.576 alpha:1.0];
+    UIImageView *avatar = [[UIImageView alloc] init];
+    avatar.contentMode = UIViewContentModeScaleAspectFill;
+    avatar.backgroundColor = [UIColor colorWithRed:0.867 green:0.867 blue:0.878 alpha:1.0];
+    avatar.tintColor = DYLiteTextSecondaryColor();
     avatar.layer.cornerRadius = 36.0;
     avatar.clipsToBounds = YES;
     avatar.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:avatar];
+    self.profileAvatarView = avatar;
 
     UILabel *nameLabel = [[UILabel alloc] init];
-    nameLabel.text = @"不吃香菜";
     nameLabel.textAlignment = NSTextAlignmentCenter;
     nameLabel.textColor = DYLiteTextPrimaryColor();
     nameLabel.font = [UIFont systemFontOfSize:20.0 weight:UIFontWeightSemibold];
+    nameLabel.numberOfLines = 1;
+    nameLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+    nameLabel.adjustsFontSizeToFitWidth = YES;
+    nameLabel.minimumScaleFactor = 0.7;
     nameLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:nameLabel];
+    self.profileNameLabel = nameLabel;
 
     UILabel *idLabel = [[UILabel alloc] init];
-    idLabel.text = @"抖音号 SwoonLT";
     idLabel.textAlignment = NSTextAlignmentCenter;
     idLabel.textColor = DYLiteTextSecondaryColor();
     idLabel.font = [UIFont systemFontOfSize:13.0];
+    idLabel.numberOfLines = 1;
+    idLabel.lineBreakMode = NSLineBreakByTruncatingTail;
     idLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:idLabel];
+    self.profileIDLabel = idLabel;
 
     UILabel *bioLabel = [[UILabel alloc] init];
-    bioLabel.text = @"想永远停留在感受到幸福的时候";
     bioLabel.textAlignment = NSTextAlignmentCenter;
     bioLabel.textColor = DYLiteTextSecondaryColor();
     bioLabel.font = [UIFont systemFontOfSize:13.0];
+    bioLabel.numberOfLines = 1;
+    bioLabel.lineBreakMode = NSLineBreakByTruncatingTail;
     bioLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:bioLabel];
+    self.profileBioLabel = bioLabel;
 
     UILabel *authLabel = [[UILabel alloc] init];
     authLabel.textAlignment = NSTextAlignmentCenter;
     authLabel.textColor = DYLiteTextSecondaryColor();
     authLabel.font = [UIFont systemFontOfSize:12.0];
+    authLabel.numberOfLines = 1;
+    authLabel.lineBreakMode = NSLineBreakByTruncatingTail;
     authLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:authLabel];
     self.authPillLabel = authLabel;
+
+    // Loading skeleton: grey blocks over avatar/name/id while the host
+    // account model resolves; removed on success, logged-out or timeout.
+    UIView *skeleton = [[UIView alloc] init];
+    skeleton.userInteractionEnabled = NO;
+    skeleton.translatesAutoresizingMaskIntoConstraints = NO;
+    [container addSubview:skeleton];
+    self.profileSkeletonView = skeleton;
+    UIColor *skeletonColor = [UIColor colorWithRed:0.867 green:0.867 blue:0.878 alpha:1.0];
+    UIView *skeletonAvatar = [[UIView alloc] init];
+    skeletonAvatar.backgroundColor = skeletonColor;
+    skeletonAvatar.layer.cornerRadius = 36.0;
+    skeletonAvatar.translatesAutoresizingMaskIntoConstraints = NO;
+    [skeleton addSubview:skeletonAvatar];
+    UIView *skeletonName = [[UIView alloc] init];
+    skeletonName.backgroundColor = skeletonColor;
+    skeletonName.layer.cornerRadius = 8.0;
+    skeletonName.translatesAutoresizingMaskIntoConstraints = NO;
+    [skeleton addSubview:skeletonName];
+    UIView *skeletonID = [[UIView alloc] init];
+    skeletonID.backgroundColor = skeletonColor;
+    skeletonID.layer.cornerRadius = 6.0;
+    skeletonID.translatesAutoresizingMaskIntoConstraints = NO;
+    [skeleton addSubview:skeletonID];
 
     self.featureSearch = [[UISearchBar alloc] init];
     self.featureSearch.searchBarStyle = UISearchBarStyleMinimal;
@@ -1484,26 +1620,184 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
         [avatar.heightAnchor constraintEqualToConstant:72.0],
         [nameLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
         [nameLabel.topAnchor constraintEqualToAnchor:avatar.bottomAnchor constant:10.0],
+        [nameLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:24.0],
+        [nameLabel.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-24.0],
         [idLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
         [idLabel.topAnchor constraintEqualToAnchor:nameLabel.bottomAnchor constant:3.0],
+        [idLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:24.0],
+        [idLabel.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-24.0],
         [bioLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
         [bioLabel.topAnchor constraintEqualToAnchor:idLabel.bottomAnchor constant:3.0],
-        [bioLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:20.0],
-        [bioLabel.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-20.0],
+        [bioLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:24.0],
+        [bioLabel.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-24.0],
         [authLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
         [authLabel.topAnchor constraintEqualToAnchor:bioLabel.bottomAnchor constant:3.0],
+        [authLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:24.0],
+        [authLabel.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-24.0],
+        [skeleton.leadingAnchor constraintEqualToAnchor:container.leadingAnchor],
+        [skeleton.trailingAnchor constraintEqualToAnchor:container.trailingAnchor],
+        [skeleton.topAnchor constraintEqualToAnchor:container.topAnchor],
+        [skeleton.bottomAnchor constraintEqualToAnchor:authLabel.bottomAnchor],
+        [skeletonAvatar.centerXAnchor constraintEqualToAnchor:skeleton.centerXAnchor],
+        [skeletonAvatar.topAnchor constraintEqualToAnchor:skeleton.topAnchor constant:16.0],
+        [skeletonAvatar.widthAnchor constraintEqualToConstant:72.0],
+        [skeletonAvatar.heightAnchor constraintEqualToConstant:72.0],
+        [skeletonName.centerXAnchor constraintEqualToAnchor:skeleton.centerXAnchor],
+        [skeletonName.topAnchor constraintEqualToAnchor:skeletonAvatar.bottomAnchor constant:12.0],
+        [skeletonName.widthAnchor constraintEqualToConstant:120.0],
+        [skeletonName.heightAnchor constraintEqualToConstant:16.0],
+        [skeletonID.centerXAnchor constraintEqualToAnchor:skeleton.centerXAnchor],
+        [skeletonID.topAnchor constraintEqualToAnchor:skeletonName.bottomAnchor constant:8.0],
+        [skeletonID.widthAnchor constraintEqualToConstant:160.0],
+        [skeletonID.heightAnchor constraintEqualToConstant:12.0],
         [self.featureSearch.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:8.0],
         [self.featureSearch.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-8.0],
         [self.featureSearch.topAnchor constraintEqualToAnchor:authLabel.bottomAnchor constant:6.0],
         [self.featureSearch.bottomAnchor constraintEqualToAnchor:container.bottomAnchor constant:-6.0],
     ]];
     [self refreshAuthUI];
+    [self loadCurrentAccountProfile];
     return container;
 }
 
 - (void)refreshAuthUI {
     BOOL authorized = [DYLiteAuth isAuthorized];
     self.authPillLabel.text = authorized ? @"已授权 · 已关注作者" : @"未授权 · 关注作者解锁";
+}
+
+- (void)finishProfileLoading {
+    UIView *skeleton = self.profileSkeletonView;
+    if (!skeleton) return;
+    self.profileSkeletonView = nil;
+    [UIView animateWithDuration:0.2 animations:^{
+        skeleton.alpha = 0.0;
+    } completion:^(__unused BOOL finished) {
+        [skeleton removeFromSuperview];
+    }];
+}
+
+- (void)showLoggedOutProfile {
+    if (@available(iOS 13.0, *)) {
+        UIImageSymbolConfiguration *configuration =
+            [UIImageSymbolConfiguration configurationWithPointSize:40.0
+                                                            weight:UIImageSymbolWeightRegular];
+        self.profileAvatarView.image =
+            [UIImage systemImageNamed:@"person.crop.circle.fill"
+                    withConfiguration:configuration];
+    }
+    self.profileNameLabel.text = @"未登录";
+    self.profileIDLabel.text = @"登录抖音后显示账号信息";
+    self.profileBioLabel.text = @"";
+    [self finishProfileLoading];
+}
+
+- (void)loadCurrentAccountProfile {
+    NSUInteger generation = ++self.profileLoadGeneration;
+    // Skeleton pulse while resolving.
+    self.profileSkeletonView.alpha = 1.0;
+    [UIView animateWithDuration:0.7
+                          delay:0.0
+                        options:UIViewAnimationOptionAutoreverse |
+                                UIViewAnimationOptionRepeat |
+                                UIViewAnimationOptionAllowUserInteraction
+                     animations:^{
+                         self.profileSkeletonView.alpha = 0.45;
+                     } completion:nil];
+    __weak typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        id user = DYLiteCurrentLoginUser();
+        NSString *nickname = DYLiteProfileString(user, @[@"nickname", @"nickName", @"name"]);
+        NSString *douyinID = DYLiteProfileString(user, @[@"uniqueId", @"uniqueID",
+                                                         @"shortId", @"shortID",
+                                                         @"douyinId", @"displayId"]);
+        NSString *bio = DYLiteProfileString(user, @[@"signature", @"bio",
+                                                    @"descriptionText", @"desc"]);
+        NSMutableOrderedSet<NSString *> *avatarURLs = [NSMutableOrderedSet orderedSet];
+        for (NSString *key in @[@"avatarLarger", @"avatar_larger", @"avatarMedium",
+                                @"avatar_medium", @"avatarThumb", @"avatar_thumb",
+                                @"avatarURL", @"avatar", @"avatarUrl"]) {
+            DYLiteCollectAvatarURLs(DYLiteProfileRead(user, key), 0, avatarURLs);
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            typeof(self) strongSelf = weakSelf;
+            if (!strongSelf || generation != strongSelf.profileLoadGeneration) return;
+            if (!user || (!nickname.length && !douyinID.length)) {
+                // Host model may not be ready yet: retry once, then
+                // settle on the logged-out state.
+                if (generation == 1) {
+                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
+                                                 (int64_t)(3.0 * NSEC_PER_SEC)),
+                                   dispatch_get_main_queue(), ^{
+                        typeof(self) retrySelf = weakSelf;
+                        if (retrySelf && retrySelf.profileSkeletonView) {
+                            [retrySelf loadCurrentAccountProfile];
+                        }
+                    });
+                    return;
+                }
+                [strongSelf showLoggedOutProfile];
+                return;
+            }
+            strongSelf.profileNameLabel.text = nickname.length ? nickname : @"抖音用户";
+            strongSelf.profileIDLabel.text = douyinID.length
+                ? [NSString stringWithFormat:@"抖音号 %@", douyinID]
+                : @"抖音号未设置";
+            strongSelf.profileBioLabel.text = bio ?: @"";
+            [strongSelf finishProfileLoading];
+            [strongSelf loadProfileAvatarFromURLs:avatarURLs.array
+                                       generation:generation
+                                            index:0];
+        });
+    });
+}
+
+- (void)loadProfileAvatarFromURLs:(NSArray<NSString *> *)urls
+                       generation:(NSUInteger)generation
+                            index:(NSUInteger)index {
+    if (index >= urls.count) {
+        if (!self.profileAvatarView.image && @available(iOS 13.0, *)) {
+            UIImageSymbolConfiguration *configuration =
+                [UIImageSymbolConfiguration configurationWithPointSize:40.0
+                                                                weight:UIImageSymbolWeightRegular];
+            self.profileAvatarView.image =
+                [UIImage systemImageNamed:@"person.crop.circle.fill"
+                        withConfiguration:configuration];
+        }
+        return;
+    }
+    NSURL *url = [NSURL URLWithString:urls[index]];
+    if (!url) {
+        [self loadProfileAvatarFromURLs:urls generation:generation index:index + 1];
+        return;
+    }
+    NSURLSessionConfiguration *configuration =
+        [NSURLSessionConfiguration ephemeralSessionConfiguration];
+    configuration.HTTPShouldSetCookies = NO;
+    configuration.timeoutIntervalForRequest = 15.0;
+    NSURLSession *session = [NSURLSession sessionWithConfiguration:configuration];
+    __weak typeof(self) weakSelf = self;
+    NSURLSessionDataTask *task = [session dataTaskWithURL:url
+        completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+            UIImage *image = nil;
+            if (!error && data.length && data.length <= 4 * 1024 * 1024 &&
+                [response isKindOfClass:[NSHTTPURLResponse class]] &&
+                [(NSHTTPURLResponse *)response statusCode] / 100 == 2) {
+                image = [UIImage imageWithData:data];
+            }
+            dispatch_async(dispatch_get_main_queue(), ^{
+                typeof(self) strongSelf = weakSelf;
+                if (!strongSelf || generation != strongSelf.profileLoadGeneration) return;
+                if (image) {
+                    strongSelf.profileAvatarView.image = image;
+                } else {
+                    [strongSelf loadProfileAvatarFromURLs:urls
+                                               generation:generation
+                                                    index:index + 1];
+                }
+            });
+            [session finishTasksAndInvalidate];
+        }];
+    [task resume];
 }
 
 #pragma mark Search
