@@ -455,8 +455,9 @@ static NSString *DYDXGitInfo(NSString *projectPath) {
                        NSCharacterSet.whitespaceCharacterSet];
         if ([t hasPrefix:@"url ="])
             [s appendFormat:@"远程：%@\n",
-             [t substringFromIndex:5].stringByTrimmingCharactersInSet:
-                 NSCharacterSet.whitespaceCharacterSet];
+             [[t substringFromIndex:5]
+                 stringByTrimmingCharactersInSet:
+                     NSCharacterSet.whitespaceCharacterSet]];
     }
     NSString *reflog = DYDXReadText(
         [git stringByAppendingPathComponent:@"logs/HEAD"]) ?: @"";
@@ -647,6 +648,7 @@ static BOOL DYDXRestoreSnapshot(NSString *projectPath, NSString *snapName) {
     UITextView *_gutter;
     BOOL _dirty;
 }
+- (UITextView *)editorView { return _editor; }
 - (instancetype)initWithFile:(NSString *)path {
     if ((self = [super init])) {
         _filePath = [path copy];
@@ -768,7 +770,7 @@ static BOOL DYDXRestoreSnapshot(NSString *projectPath, NSString *snapName) {
         }]];
     [a addAction:[UIAlertAction actionWithTitle:@"插入 Tab（4 空格）"
         style:UIAlertActionStyleDefault handler:^(UIAlertAction *_) {
-            [weak->_editor insertText:@"    "];
+            [[weak editorView] insertText:@"    "];
         }]];
     [a addAction:[UIAlertAction actionWithTitle:@"字号 +"
         style:UIAlertActionStyleDefault handler:^(UIAlertAction *_) {
@@ -802,12 +804,12 @@ static BOOL DYDXRestoreSnapshot(NSString *projectPath, NSString *snapName) {
     DYDXPrompt(self, @"查找替换", @[@"查找", @"替换为"], @[@"", @""], -1,
         ^(NSArray<NSString *> *vals) {
             if (!vals[0].length) return;
-            NSUInteger n = [weak->_editor.text
+            NSUInteger n = [[weak editorView].text
                 componentsSeparatedByString:vals[0]].count - 1;
-            weak->_editor.text = [weak->_editor.text
+            [weak editorView].text = [[weak editorView].text
                 stringByReplacingOccurrencesOfString:vals[0]
                                           withString:vals[1]];
-            [weak textViewDidChange:weak->_editor];
+            [weak textViewDidChange:[weak editorView]];
             [weak applyFontAndHighlight];
             DYLToast([NSString stringWithFormat:@"替换 %lu 处（未保存）",
                       (unsigned long)n]);
@@ -832,9 +834,9 @@ static BOOL DYDXRestoreSnapshot(NSString *projectPath, NSString *snapName) {
         if (error) { DYDXAlert(weak, @"AI 失败", error); return; }
         DYDXTextVC *vc = [[DYDXTextVC alloc] initWithTitle:mode body:reply];
         vc.insertHandler = ^(NSString *text, BOOL replaceAll) {
-            if (replaceAll) weak->_editor.text = text;
-            else [weak->_editor insertText:text];
-            [weak textViewDidChange:weak->_editor];
+            if (replaceAll) [weak editorView].text = text;
+            else [[weak editorView] insertText:text];
+            [weak textViewDidChange:[weak editorView]];
             [weak applyFontAndHighlight];
         };
         [weak.navigationController pushViewController:vc animated:YES];
@@ -888,6 +890,8 @@ static BOOL DYDXRestoreSnapshot(NSString *projectPath, NSString *snapName) {
         name:UIKeyboardWillChangeFrameNotification object:nil];
     [self render];
 }
+- (NSMutableArray *)historyList { return _history; }
+- (void)setSendingFlag:(BOOL)v { _sending = v; }
 - (void)kbChanged:(NSNotification *)n {
     CGRect f = [n.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
     _kbH = MAX(0, self.view.bounds.size.height - f.origin.y);
@@ -946,12 +950,12 @@ static BOOL DYDXRestoreSnapshot(NSString *projectPath, NSString *snapName) {
     __weak __typeof(self) weak = self;
     DYDXAIRequest(messages, ^(NSString *reply, NSString *error) {
         if (!weak) return;
-        weak->_sending = NO;
+        [weak setSendingFlag:NO];
         if (error) {
-            [weak->_history addObject:@{@"role": @"assistant",
+            [[weak historyList] addObject:@{@"role": @"assistant",
                 @"content": [@"（失败：" stringByAppendingFormat:@"%@）", error]}];
         } else {
-            [weak->_history addObject:@{@"role": @"assistant",
+            [[weak historyList] addObject:@{@"role": @"assistant",
                                         @"content": reply ?: @""}];
         }
         [weak persist]; [weak render];
@@ -960,7 +964,7 @@ static BOOL DYDXRestoreSnapshot(NSString *projectPath, NSString *snapName) {
 - (void)clearHistory {
     __weak __typeof(self) weak = self;
     DYDXConfirm(self, @"清空会话？", @"本地历史将被删除。", YES, ^{
-        [weak->_history removeAllObjects];
+        [[weak historyList] removeAllObjects];
         DYLSetString(@"gap.dylix.chatHistory", nil);
         [weak render];
     });
