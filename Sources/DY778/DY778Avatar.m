@@ -33,12 +33,13 @@ static NSString *DY778ProfileString(id user, NSArray *keys) {
 NSDictionary *DY778ProfileFromUser(id user) {
     NSString *uid = DY778ProfileString(user, @[@"uid", @"userID"]);
     NSString *nickname = DY778ProfileString(user, @[@"nickname", @"name", @"senderNickName"]);
+    NSString *handle = DY778ProfileString(user, @[@"uniqueIDForShow", @"uniqueID", @"unique_id", @"shortID", @"shortId"]);
     NSString *remark = DY778ProfileString(user, @[@"alias", @"remark_name", @"remark"]), *avatar = @"";
     NSMutableOrderedSet *urls = [NSMutableOrderedSet orderedSet];
     for (NSString *key in @[@"avatarLarger", @"avatar_larger", @"avatarMedium", @"avatar_medium", @"avatarURLList", @"avatarStrUrls", @"avatarURL", @"avatar", @"senderPortrait", @"avatarThumb", @"avatar_thumb", @"avatarSmallStrUrl", @"avatarURLSmall"])
         [urls addObjectsFromArray:DY778AvatarURLs(DY778Read(user, key))];
     avatar = urls.firstObject ?: @"";
-    return @{@"uid": uid, @"name": remark.length ? remark : nickname, @"nickname": nickname, @"remark": remark, @"avatar": avatar, @"avatarURLs": urls.array};
+    return @{@"uid": uid, @"name": remark.length ? remark : nickname, @"nickname": nickname, @"handle": handle, @"remark": remark, @"avatar": avatar, @"avatarURLs": urls.array};
 }
 static dispatch_queue_t DY778ProfileQueue(void) {
     static dispatch_queue_t queue; static dispatch_once_t once; dispatch_once(&once, ^{ queue = dispatch_queue_create("com.dy778.profile-cache", DISPATCH_QUEUE_SERIAL); }); return queue;
@@ -116,10 +117,10 @@ void DY778GetCurrentAccountProfile(void (^completion)(NSDictionary *)) {
             NSMutableDictionary *found = [current mutableCopy];
             if (account.length && (![found[@"avatar"] length] || ![found[@"name"] length])) {
                 NSDictionary *local = DY778ProfileFromUser(DY778LocalUser(account, account));
-                for (NSString *key in @[@"avatar", @"name", @"nickname"]) if ([local[@"uid"] isEqual:account] && ![found[key] length] && [local[key] length]) found[key] = local[key];
+                for (NSString *key in @[@"avatar", @"name", @"nickname", @"handle"]) if ([local[@"uid"] isEqual:account] && ![found[key] length] && [local[key] length]) found[key] = local[key];
                 if ([local[@"uid"] isEqual:account] && ![found[@"avatarURLs"] count]) found[@"avatarURLs"] = local[@"avatarURLs"] ?: @[];
             }
-            for (NSString *key in @[@"avatar", @"name", @"nickname"])
+            for (NSString *key in @[@"avatar", @"name", @"nickname", @"handle"])
                 if (![found[key] length] && [profile[@"uid"] isEqual:account] && [profile[key] length]) found[key] = profile[key];
             if (![found[@"avatarURLs"] count] && [profile[@"uid"] isEqual:account]) found[@"avatarURLs"] = profile[@"avatarURLs"] ?: @[];
             found[@"uid"] = account ?: @""; profile = [found copy]; if (account.length) { cache[account] = profile; fetchedAt[account] = @(NSDate.date.timeIntervalSince1970); }

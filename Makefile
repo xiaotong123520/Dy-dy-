@@ -7,9 +7,10 @@ INSTALL_TARGET_PROCESSES := Aweme
 include $(THEOS)/makefiles/common.mk
 
 TWEAK_NAME := DYLite
-DYLite_FILES := $(wildcard Sources/DYLite/*.m) $(wildcard Sources/DYLite/*.xm)
-DYLite_CFLAGS := -fobjc-arc -Wno-error -Wno-unused-function -Wno-unused-parameter -Wno-deprecated-declarations -ISources/DYLite
-DYLite_FRAMEWORKS := Foundation UIKit AVFoundation AudioToolbox CoreMedia CoreVideo Photos PhotosUI QuartzCore ReplayKit MediaPlayer CoreGraphics MediaToolbox ImageIO UniformTypeIdentifiers
+DYLite_FILES := $(wildcard Sources/DYLite/*.m) $(wildcard Sources/DYLite/*.xm) $(wildcard Sources/DY778/*.m)
+DYLite_CFLAGS := -fobjc-arc -Wno-error -Wno-unused-function -Wno-unused-parameter -Wno-deprecated-declarations -ISources/DYLite -ISources/DY778
+DYLite_FRAMEWORKS := Foundation UIKit AVFoundation AudioToolbox CoreMedia CoreVideo Photos PhotosUI QuartzCore ReplayKit MediaPlayer CoreGraphics MediaToolbox ImageIO UniformTypeIdentifiers Security WebKit AVKit QuickLook UserNotifications JavaScriptCore
+DYLite_LIBRARIES := sqlite3 z
 DYLite_LDFLAGS := -Wl,-no_implicit_dylibs,-ignore_auto_link -lobjc -Wl,-install_name,/usr/lib/DYLite.dylib
 DYLite_LOGOS_DEFAULT_GENERATOR := internal
 
