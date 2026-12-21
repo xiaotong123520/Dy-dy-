@@ -729,6 +729,11 @@ static UIColor *DYLiteTextSecondaryColor(void) {
 }
 /// 36pt #F1F2F5 rounded tile with a centred dark-grey symbol (HTML .ic).
 static UIImage *DYLiteTileIcon(NSString *symbolName) {
+    static NSMutableDictionary<NSString *, UIImage *> *cache = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{ cache = [NSMutableDictionary dictionary]; });
+    UIImage *cached = cache[symbolName ?: @""];
+    if (cached) return cached;
     CGSize size = CGSizeMake(36.0, 36.0);
     UIGraphicsBeginImageContextWithOptions(size, NO, 0.0);
     UIColor *tile = [UIColor colorWithRed:0.945 green:0.949 blue:0.961 alpha:1.0]; // #F1F2F5
@@ -737,7 +742,7 @@ static UIImage *DYLiteTileIcon(NSString *symbolName) {
                                 cornerRadius:10.0] fill];
     if (@available(iOS 13.0, *)) {
         UIImageSymbolConfiguration *configuration =
-            [UIImageSymbolConfiguration configurationWithPointSize:17.0
+            [UIImageSymbolConfiguration configurationWithPointSize:20.0
                                                             weight:UIImageSymbolWeightRegular];
         UIImage *symbol = [UIImage systemImageNamed:symbolName
                                   withConfiguration:configuration];
@@ -751,18 +756,20 @@ static UIImage *DYLiteTileIcon(NSString *symbolName) {
     }
     UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
     UIGraphicsEndImageContext();
-    return [image imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+    image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+    if (image) cache[symbolName ?: @""] = image;
+    return image;
 }
 /// Tag pill + chevron accessory (HTML .tag/.ch); tag may be nil.
 static UIView *DYLiteTagChevronAccessory(NSString *tag) {
     UILabel *chevron = [[UILabel alloc] init];
     chevron.text = @"›";
-    chevron.font = [UIFont systemFontOfSize:20.0 weight:UIFontWeightRegular];
+    chevron.font = [UIFont systemFontOfSize:17.0 weight:UIFontWeightMedium];
     chevron.textColor = [UIColor colorWithRed:0.702 green:0.722 blue:0.757 alpha:1.0]; // #B3B8C1
     [chevron sizeToFit];
     if (!tag.length) return chevron;
     UILabel *pill = [[UILabel alloc] init];
-    pill.text = [NSString stringWithFormat:@"  %@  ", tag];
+    pill.text = tag;
     pill.font = [UIFont systemFontOfSize:12.0];
     pill.textColor = [UIColor colorWithRed:0.310 green:0.341 blue:0.384 alpha:1.0]; // #4F5762
     pill.backgroundColor = [UIColor colorWithRed:0.933 green:0.941 blue:0.953 alpha:1.0]; // #EEF0F3
@@ -770,9 +777,9 @@ static UIView *DYLiteTagChevronAccessory(NSString *tag) {
     pill.clipsToBounds = YES;
     pill.textAlignment = NSTextAlignmentCenter;
     [pill sizeToFit];
-    pill.frame = CGRectMake(0, 0, CGRectGetWidth(pill.frame) + 4.0, 20.0);
+    pill.frame = CGRectMake(0, 0, CGRectGetWidth(pill.frame) + 20.0, 20.0);
     UIView *container = [[UIView alloc] initWithFrame:
-        CGRectMake(0, 0, CGRectGetWidth(pill.frame) + 8.0 + CGRectGetWidth(chevron.frame), 20.0)];
+        CGRectMake(0, 0, CGRectGetWidth(pill.frame) + 14.0 + CGRectGetWidth(chevron.frame), 20.0)];
     pill.center = CGPointMake(CGRectGetWidth(pill.frame) / 2.0, 10.0);
     chevron.center = CGPointMake(CGRectGetWidth(container.frame) - CGRectGetWidth(chevron.frame) / 2.0, 10.0);
     [container addSubview:pill];
@@ -785,7 +792,7 @@ static UIColor *DYLiteTextTertiaryColor(void) {
 
 static const CGFloat kDYLiteCardCornerRadius = 22.0; // HTML .card
 static const CGFloat kDYLiteHeroCornerRadius = 20.0;
-static const CGFloat kDYLiteHeroHeight = 300.0; // back + profile + pill search (HTML)
+static const CGFloat kDYLiteHeroHeight = 306.0; // back + profile + pill search (HTML)
 
 /// Plain light-grey backdrop (kept as a view so layout code is unchanged).
 @interface DYLiteBackdropView : UIView
@@ -984,7 +991,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     [super layoutSubviews];
     self.backgroundView.frame = self.bounds;
     self.selectedBackgroundView.frame = self.bounds;
-    CGFloat hairline = 1.0 / MAX([UIScreen mainScreen].scale, 1.0);
+    CGFloat hairline = 1.0; // HTML 1px separator
     _separatorView.frame = CGRectMake(64.0, CGRectGetHeight(self.bounds) - hairline,
                                       MAX(CGRectGetWidth(self.bounds) - 64.0, 0.0),
                                       hairline); // HTML row separator inset
@@ -1019,23 +1026,75 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 
 @interface DYLiteGroupViewController : UIViewController <UITableViewDataSource, UITableViewDelegate, UITextFieldDelegate>
 - (instancetype)initWithGroup:(DYLiteGroup *)group;
+- (instancetype)initWithGroup:(DYLiteGroup *)group highlightTitle:(NSString *)highlightTitle;
+- (UIView *)makePageHeaderForCategory:(UIViewController *)owner;
 @end
 
 @interface DYLiteGroupViewController ()
 @property (nonatomic, strong) DYLiteGroup *group;
 @property (nonatomic, strong) UITableView *tableView;
 @property (nonatomic, strong) DYLiteBackdropView *backdropView;
+@property (nonatomic, copy) NSString *highlightTitle;
 @end
 
 @implementation DYLiteGroupViewController
 
 - (instancetype)initWithGroup:(DYLiteGroup *)group {
+    return [self initWithGroup:group highlightTitle:nil];
+}
+- (instancetype)initWithGroup:(DYLiteGroup *)group highlightTitle:(NSString *)highlightTitle {
     self = [super initWithNibName:nil bundle:nil];
     if (self) {
         _group = group;
+        _highlightTitle = [highlightTitle copy];
         self.title = group.title;
     }
     return self;
+}
+- (void)backTapped { [self.navigationController popViewControllerAnimated:YES]; }
+- (UIView *)makePageHeader {
+    UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 124)];
+    header.backgroundColor = DYLiteBaseColor();
+    UIButton *back = [UIButton buttonWithType:UIButtonTypeCustom];
+    back.backgroundColor = [UIColor whiteColor];
+    back.layer.cornerRadius = 22.0;
+    back.accessibilityLabel = @"返回";
+    if (@available(iOS 13.0, *)) {
+        UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:15.0 weight:UIImageSymbolWeightSemibold];
+        [back setImage:[[UIImage systemImageNamed:@"chevron.left" withConfiguration:cfg] imageWithTintColor:DYLiteTextPrimaryColor() renderingMode:UIImageRenderingModeAlwaysOriginal] forState:UIControlStateNormal];
+    }
+    [back addTarget:self action:@selector(backTapped) forControlEvents:UIControlEventTouchUpInside];
+    back.translatesAutoresizingMaskIntoConstraints = NO;
+    [header addSubview:back];
+    UILabel *title = [[UILabel alloc] init];
+    title.text = self.group.title;
+    title.font = [UIFont systemFontOfSize:28.0 weight:UIFontWeightBold]; // HTML .ph
+    title.textColor = DYLiteTextPrimaryColor();
+    title.numberOfLines = 1;
+    title.lineBreakMode = NSLineBreakByTruncatingTail;
+    title.translatesAutoresizingMaskIntoConstraints = NO;
+    [header addSubview:title];
+    [NSLayoutConstraint activateConstraints:@[
+        [back.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:16],
+        [back.topAnchor constraintEqualToAnchor:header.topAnchor constant:16],
+        [back.widthAnchor constraintEqualToConstant:44],
+        [back.heightAnchor constraintEqualToConstant:44],
+        [title.leadingAnchor constraintEqualToAnchor:header.leadingAnchor constant:24],
+        [title.trailingAnchor constraintLessThanOrEqualToAnchor:header.trailingAnchor constant:-16],
+        [title.topAnchor constraintEqualToAnchor:back.bottomAnchor constant:12],
+        [title.heightAnchor constraintEqualToConstant:36],
+    ]];
+    return header;
+}
+- (UIView *)makePageHeaderForCategory:(UIViewController *)owner {
+    UIView *header = [self makePageHeader];
+    for (UIView *sub in header.subviews) {
+        if ([sub isKindOfClass:[UIButton class]]) {
+            [(UIButton *)sub removeTarget:nil action:NULL forControlEvents:UIControlEventTouchUpInside];
+            [(UIButton *)sub addTarget:owner action:@selector(backTapped) forControlEvents:UIControlEventTouchUpInside];
+        }
+    }
+    return header;
 }
 
 - (void)viewDidLoad {
@@ -1050,18 +1109,46 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     self.tableView.dataSource = self;
     self.tableView.delegate = self;
     [self.tableView registerClass:[DYLiteGlassCell class] forCellReuseIdentifier:@"DYLiteCell"];
+    self.tableView.tableHeaderView = [self makePageHeader];
     [self.view addSubview:self.tableView];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     DYLiteStyleNavigationBar(self);
+    [self.navigationController setNavigationBarHidden:YES animated:animated];
+    // Re-enable edge swipe back while the bar is hidden.
+    self.navigationController.interactivePopGestureRecognizer.enabled = YES;
+    self.navigationController.interactivePopGestureRecognizer.delegate = nil;
     [self.tableView reloadData];
+    if (self.highlightTitle.length) {
+        for (NSUInteger i = 0; i < self.group.items.count; i++) {
+            if ([self.group.items[i].title isEqualToString:self.highlightTitle]) {
+                NSIndexPath *path = [NSIndexPath indexPathForRow:(NSInteger)i inSection:0];
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    [self.tableView scrollToRowAtIndexPath:path atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
+                    UITableViewCell *cell = [self.tableView cellForRowAtIndexPath:path];
+                    cell.selected = YES;
+                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ cell.selected = NO; });
+                });
+                break;
+            }
+        }
+    }
+}
+- (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
 }
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     self.backdropView.frame = self.view.bounds;
+    CGFloat width = CGRectGetWidth(self.tableView.bounds);
+    UIView *header = self.tableView.tableHeaderView;
+    if (width > 0 && header && fabs(CGRectGetWidth(header.frame) - width) > 0.5) {
+        header.frame = CGRectMake(0, 0, width, 124);
+        self.tableView.tableHeaderView = header;
+    }
 }
 
 #pragma mark Data source
@@ -1071,13 +1158,12 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    return @"设置项";
+    return nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
     NSString *subtitle = self.group.subtitle ?: @"";
-    if (subtitle.length == 0) return @"开关、滑块与文本修改后立即保存。";
-    return [NSString stringWithFormat:@"%@。开关、滑块与文本修改后立即保存。", subtitle];
+    return subtitle.length ? subtitle : nil;
 }
 
 - (void)tableView:(UITableView *)tableView
@@ -1100,10 +1186,10 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     switch (item.kind) {
         case DYLiteItemKindSlider: return 84.0;
         case DYLiteItemKindText: return 60.0;
-        case DYLiteItemKindSwitch: return 56.0;
-        case DYLiteItemKindAction: return 56.0;
+        case DYLiteItemKindSwitch: return 52.0;
+        case DYLiteItemKindAction: return 52.0;
     }
-    return 56.0;
+    return 52.0;
 }
 
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
@@ -1111,7 +1197,9 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     DYLiteGlassCell *cell = (DYLiteGlassCell *)[tableView dequeueReusableCellWithIdentifier:@"DYLiteCell"
                                                             forIndexPath:indexPath];
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
-    cell.textLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightMedium];
+    cell.textLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightRegular];
+    cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(8, 16, 8, 16);
+    cell.imageView.image = DYLiteTileIcon(self.group.symbolName ?: @"gearshape");
     [cell applyCardPositionForRow:indexPath.row
                             count:(NSInteger)self.group.items.count];
 
@@ -1121,7 +1209,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
             UISwitch *toggle = [[UISwitch alloc] init];
             toggle.on = DYLBool(item.key, item.defaultBool);
             toggle.onTintColor = DYLiteAccentColor();
-            toggle.tintColor = [UIColor colorWithRed:0.898 green:0.898 blue:0.918 alpha:1.0];
+            toggle.tintColor = [UIColor colorWithRed:0.827 green:0.839 blue:0.863 alpha:1.0] /* #D3D6DC */;
             toggle.thumbTintColor = [UIColor whiteColor];
             toggle.accessibilityIdentifier = item.key;
             [toggle addTarget:self action:@selector(switchChanged:)
@@ -1139,7 +1227,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
         }
         case DYLiteItemKindAction: {
             cell.textLabel.text = item.title;
-            cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+            cell.accessoryView = DYLiteTagChevronAccessory(nil);
             cell.selectionStyle = UITableViewCellSelectionStyleDefault;
             break;
         }
@@ -1165,7 +1253,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     UILabel *titleLabel = [[UILabel alloc] init];
     titleLabel.text = item.title;
     titleLabel.textColor = DYLiteTextPrimaryColor();
-    titleLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightMedium];
+    titleLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightRegular];
     titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [cell.contentView addSubview:titleLabel];
 
@@ -1182,7 +1270,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     slider.maximumValue = (float)item.maximumValue;
     slider.value = (float)value;
     slider.minimumTrackTintColor = DYLiteAccentColor();
-    slider.maximumTrackTintColor = [UIColor colorWithRed:0.898 green:0.898 blue:0.918 alpha:1.0];
+    slider.maximumTrackTintColor = [UIColor colorWithRed:0.827 green:0.839 blue:0.863 alpha:1.0] /* #D3D6DC */;
     slider.thumbTintColor = [UIColor whiteColor];
     slider.accessibilityIdentifier = item.key;
     slider.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1193,12 +1281,12 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     UILayoutGuide *guide = cell.contentView.layoutMarginsGuide;
     [NSLayoutConstraint activateConstraints:@[
         [titleLabel.topAnchor constraintEqualToAnchor:cell.contentView.topAnchor constant:12.0],
-        [titleLabel.leadingAnchor constraintEqualToAnchor:guide.leadingAnchor],
+        [titleLabel.leadingAnchor constraintEqualToAnchor:guide.leadingAnchor constant:48.0],
         [valueLabel.topAnchor constraintEqualToAnchor:titleLabel.topAnchor],
         [valueLabel.trailingAnchor constraintEqualToAnchor:guide.trailingAnchor],
         [valueLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:titleLabel.trailingAnchor constant:12.0],
         [slider.topAnchor constraintEqualToAnchor:titleLabel.bottomAnchor constant:8.0],
-        [slider.leadingAnchor constraintEqualToAnchor:guide.leadingAnchor],
+        [slider.leadingAnchor constraintEqualToAnchor:guide.leadingAnchor constant:48.0],
         [slider.trailingAnchor constraintEqualToAnchor:guide.trailingAnchor],
         [slider.bottomAnchor constraintLessThanOrEqualToAnchor:cell.contentView.bottomAnchor constant:-8.0],
     ]];
@@ -1210,7 +1298,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     UILabel *titleLabel = [[UILabel alloc] init];
     titleLabel.text = item.title;
     titleLabel.textColor = DYLiteTextPrimaryColor();
-    titleLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightMedium];
+    titleLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightRegular];
     [titleLabel setContentHuggingPriority:UILayoutPriorityRequired
                                   forAxis:UILayoutConstraintAxisHorizontal];
     titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1252,7 +1340,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
 
     UILayoutGuide *guide = cell.contentView.layoutMarginsGuide;
     [NSLayoutConstraint activateConstraints:@[
-        [titleLabel.leadingAnchor constraintEqualToAnchor:guide.leadingAnchor],
+        [titleLabel.leadingAnchor constraintEqualToAnchor:guide.leadingAnchor constant:48.0],
         [titleLabel.centerYAnchor constraintEqualToAnchor:cell.contentView.centerYAnchor],
         [textField.leadingAnchor constraintEqualToAnchor:titleLabel.trailingAnchor constant:16.0],
         [textField.trailingAnchor constraintEqualToAnchor:guide.trailingAnchor],
@@ -1320,6 +1408,319 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     }
 }
 
+@end
+
+#pragma mark - Category page (new HTML secondary pages)
+
+@interface DYLiteCategoryEntry : NSObject
+@property (nonatomic, copy) NSString *title;
+@property (nonatomic, copy) NSString *symbolName;
+@property (nonatomic, copy) NSString *tag;
+@property (nonatomic, copy) NSString *switchKey;
+@property (nonatomic, assign) NSInteger groupIndex;
+@property (nonatomic, copy) void (^action)(void);
+@end
+@implementation DYLiteCategoryEntry
+@end
+
+static DYLiteItem *DYLiteItemForKey(NSString *key) {
+    for (DYLiteGroup *group in DYLiteAllGroups()) {
+        for (DYLiteItem *item in group.items) {
+            if ([item.key isEqualToString:key]) return item;
+        }
+    }
+    return nil;
+}
+static NSArray<NSString *> *DYLiteCategoryTitles(void) {
+    return @[@"视觉与美化", @"消息", @"直播", @"视频与互动", @"工具与下载", @"净化"];
+}
+static NSArray<NSString *> *DYLiteCategorySymbols(void) {
+    return @[@"sparkles", @"bubble.left.and.bubble.right", @"dot.radiowaves.left.and.right",
+             @"play.fill", @"wrench.and.screwdriver", @"shield"];
+}
+static NSArray<NSNumber *> *DYLiteCategoryCounts(void) {
+    return @[@8, @6, @14, @15, @7, @3]; // HTML secondary-page row counts
+}
+
+@interface DYLiteCategoryViewController : UIViewController <UITableViewDataSource, UITableViewDelegate>
+- (instancetype)initWithCategoryIndex:(NSInteger)index;
+@end
+@interface DYLiteCategoryViewController ()
+@property (nonatomic, assign) NSInteger categoryIndex;
+@property (nonatomic, strong) UITableView *tableView;
+@property (nonatomic, strong) NSArray<NSDictionary *> *sections;
+@end
+
+@implementation DYLiteCategoryViewController
+- (instancetype)initWithCategoryIndex:(NSInteger)index {
+    self = [super initWithNibName:nil bundle:nil];
+    if (self) { _categoryIndex = index; self.title = DYLiteCategoryTitles()[(NSUInteger)index]; }
+    return self;
+}
+- (DYLiteCategoryEntry *)entryTitle:(NSString *)title symbol:(NSString *)symbol tag:(NSString *)tag
+                          switchKey:(NSString *)key group:(NSInteger)group action:(void (^)(void))action {
+    DYLiteCategoryEntry *e = [[DYLiteCategoryEntry alloc] init];
+    e.title = title; e.symbolName = symbol; e.tag = tag; e.switchKey = key;
+    e.groupIndex = group; e.action = action;
+    return e;
+}
+- (DYLiteCategoryEntry *)nav:(NSString *)t symbol:(NSString *)s group:(NSInteger)g {
+    return [self entryTitle:t symbol:s tag:nil switchKey:nil group:g action:nil];
+}
+- (DYLiteCategoryEntry *)nav:(NSString *)t symbol:(NSString *)s tag:(NSString *)tag group:(NSInteger)g {
+    return [self entryTitle:t symbol:s tag:tag switchKey:nil group:g action:nil];
+}
+- (DYLiteCategoryEntry *)sw:(NSString *)t symbol:(NSString *)s key:(NSString *)k {
+    return [self entryTitle:t symbol:s tag:nil switchKey:k group:-1 action:nil];
+}
+- (DYLiteCategoryEntry *)sw:(NSString *)t symbol:(NSString *)s tag:(NSString *)tag key:(NSString *)k {
+    return [self entryTitle:t symbol:s tag:tag switchKey:k group:-1 action:nil];
+}
+- (void)showInfo:(NSString *)title message:(NSString *)message group:(NSInteger)group {
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:title message:message preferredStyle:UIAlertControllerStyleAlert];
+    __weak typeof(self) weakSelf = self;
+    if (group >= 0) {
+        [alert addAction:[UIAlertAction actionWithTitle:@"打开相关设置" style:UIAlertActionStyleDefault handler:^(__unused UIAlertAction *a) {
+            DYLiteGroup *g = DYLiteAllGroups()[(NSUInteger)group];
+            [weakSelf.navigationController pushViewController:[[DYLiteGroupViewController alloc] initWithGroup:g] animated:YES];
+        }]];
+    }
+    [alert addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleCancel handler:nil]];
+    [self presentViewController:alert animated:YES completion:nil];
+}
+- (NSArray<NSDictionary *> *)buildSections {
+    NSMutableArray<NSDictionary *> *sections = [NSMutableArray array];
+    NSArray<NSNumber *> *allGroups = nil;
+    switch (self.categoryIndex) {
+        case 0:
+            [sections addObject:@{@"title": @"", @"entries": @[
+                [self nav:@"界面样式" symbol:@"sparkles" group:0],
+                [self nav:@"播放页增强" symbol:@"bolt" group:6],
+                [self nav:@"播放页精简" symbol:@"eye.slash" group:10],
+                [self nav:@"外观与点缀色" symbol:@"circle.lefthalf.filled" group:9],
+                [self nav:@"播放界面比例" symbol:@"rectangle" group:6],
+                [self nav:@"底栏与播放信息" symbol:@"dock.rectangle" group:9],
+                [self nav:@"数字自定义" symbol:@"number" group:11],
+                [self sw:@"环绕收纳" symbol:@"circle.circle" key:@"visual.orbit"],
+            ]}];
+            allGroups = @[@0, @9, @11];
+            break;
+        case 1:
+            [sections addObject:@{@"title": @"", @"entries": @[
+                [self sw:@"消息留存" symbol:@"tray" key:@"extra.social.chat.retention"],
+                [self sw:@"编辑历史" symbol:@"clock.arrow.circlepath" key:@"extra.social.chat.editHistory"],
+                [self nav:@"特别关注" symbol:@"star" group:7],
+                [self nav:@"聊天火花" symbol:@"flame" group:13],
+                [self sw:@"时间标签" symbol:@"clock" key:@"extra.social.chat.timeLabel"],
+                [self nav:@"群消息提醒" symbol:@"bell" group:7],
+            ]}];
+            allGroups = @[@3, @7, @13];
+            break;
+        case 2: {
+            __weak typeof(self) weakSelf = self;
+            [sections addObject:@{@"title": @"信息与入口", @"entries": @[
+                [self sw:@"直播信息" symbol:@"info.circle" key:@"extra.live.infoRecord"],
+                [self nav:@"直播数据" symbol:@"chart.bar" group:4],
+                [self nav:@"直播身份" symbol:@"person.crop.circle" group:4],
+                [self nav:@"悬浮入口" symbol:@"circle.dotted" group:4],
+                [self sw:@"PK 进度条" symbol:@"chart.bar.fill" key:@"extra.live.pkBar"],
+                [self sw:@"连线主播人数" symbol:@"person.2" key:@"gap.live.seatCounts"],
+            ]}];
+            [sections addObject:@{@"title": @"自动助手", @"entries": @[
+                [self entryTitle:@"自动点赞" symbol:@"heart" tag:@"仅提醒" switchKey:nil group:-1 action:^{
+                    [weakSelf showInfo:@"自动点赞" message:@"不做自动点赞执行；相关计数与提醒在直播设置里。" group:4];
+                }],
+                [self sw:@"灯牌助手" symbol:@"lightbulb" tag:@"可能耗钻" key:@"extra.live.fansBadge"],
+                [self sw:@"红包助手" symbol:@"gift" tag:@"可能耗钻" key:@"extra.live.drawReminder"],
+                [self sw:@"福袋助手" symbol:@"gift" tag:@"可能耗钻" key:@"extra.live.bagRecord"],
+                [self sw:@"超级福袋助手" symbol:@"gift.fill" tag:@"可能耗钻" key:@"extra.live.superBagReminder"],
+                [self nav:@"直播定时弹幕" symbol:@"text.bubble" group:4],
+                [self sw:@"粉丝团自动签到" symbol:@"checkmark.circle" key:@"extra.social.fans.checkin"],
+                [self sw:@"直播自动领积分" symbol:@"star" key:@"extra.live.pointsReminder"],
+            ]}];
+            allGroups = @[@4];
+            break;
+        }
+        case 3: {
+            __weak typeof(self) weakSelf = self;
+            [sections addObject:@{@"title": @"作品与分享", @"entries": @[
+                [self nav:@"作品解析" symbol:@"doc.text.magnifyingglass" group:5],
+                [self nav:@"分享栏" symbol:@"square.and.arrow.up" group:5],
+            ]}];
+            [sections addObject:@{@"title": @"播放", @"entries": @[
+                [self nav:@"视频播放" symbol:@"play.fill" group:6],
+                [self nav:@"推荐与浏览" symbol:@"rectangle.stack" group:6],
+                [self sw:@"声音增强" symbol:@"speaker.wave.2" key:@"extra.media.audioBoost"],
+                [self sw:@"后台音频共播" symbol:@"speaker" key:@"extra.media.backgroundMix"],
+                [self sw:@"拍摄增强" symbol:@"camera" key:@"extra.media.recordLong"],
+                [self nav:@"自动播放" symbol:@"play.circle" group:6],
+                [self sw:@"跳过疑似广告" symbol:@"forward" tag:@"测试" key:@"extra.play.suspectedAd"],
+            ]}];
+            [sections addObject:@{@"title": @"评论与互动", @"entries": @[
+                [self nav:@"评论设置" symbol:@"text.bubble" group:7],
+                [self nav:@"AI 评论" symbol:@"wand.and.stars" group:7],
+                [self nav:@"评论可见性检测" symbol:@"eye" tag:@"测试" group:7],
+                [self sw:@"操作确认" symbol:@"checkmark.shield" key:@"extra.social.comment.confirmLike"],
+                [self entryTitle:@"星牌查询" symbol:@"star" tag:nil switchKey:nil group:-1 action:^{
+                    [weakSelf showInfo:@"星牌查询" message:@"暂无星牌数据源，不显示虚构结果；粉丝团相关设置在社交补齐里。" group:7];
+                }],
+                [self nav:@"主页与隐私" symbol:@"person.crop.circle" group:7],
+            ]}];
+            allGroups = @[@6, @12];
+            break;
+        }
+        case 4: {
+            __weak typeof(self) weakSelf = self;
+            [sections addObject:@{@"title": @"", @"entries": @[
+                [self sw:@"下载与保存" symbol:@"arrow.down.circle" key:@"tool.download"],
+                [self entryTitle:@"账号切换" symbol:@"person.2" tag:nil switchKey:nil group:-1 action:^{
+                    [weakSelf showInfo:@"账号切换" message:@"请在抖音内切换账号；插件不保存登录凭据。账号备注在工具设置里。" group:8];
+                }],
+                [self nav:@"列表清理" symbol:@"list.bullet" group:8],
+                [self nav:@"缓存管理" symbol:@"internaldrive" group:8],
+                [self nav:@"快捷设置小窗" symbol:@"rectangle.on.rectangle" group:8],
+                [self entryTitle:@"Toast 提示中心" symbol:@"bell" tag:nil switchKey:nil group:-1 action:^{
+                    [weakSelf showInfo:@"Toast 提示中心" message:@"提示静默等开关在工具设置里。" group:8];
+                }],
+                [self nav:@"备份与还原" symbol:@"arrow.clockwise" group:8],
+            ]}];
+            allGroups = @[@1, @5, @8];
+            break;
+        }
+        default:
+            [sections addObject:@{@"title": @"", @"entries": @[
+                [self sw:@"去广告" symbol:@"shield" key:@"filter.ad"],
+                [self sw:@"去推荐" symbol:@"shield.slash" key:@"extra.killer.categorySkip"],
+                [self nav:@"页面精简中心" symbol:@"rectangle.compress.vertical" group:10],
+            ]}];
+            allGroups = @[@2, @10];
+            break;
+    }
+    NSMutableArray<DYLiteCategoryEntry *> *all = [NSMutableArray array];
+    for (NSNumber *n in allGroups) {
+        DYLiteGroup *g = DYLiteAllGroups()[[n unsignedIntegerValue]];
+        [all addObject:[self nav:g.title symbol:(g.symbolName ?: @"gearshape") group:[n integerValue]]];
+    }
+    [sections addObject:@{@"title": @"全部设置", @"entries": all}];
+    return sections;
+}
+- (void)backTapped { [self.navigationController popViewControllerAnimated:YES]; }
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    DYLiteApplyLightAppearance(self);
+    [self.view addSubview:[[DYLiteBackdropView alloc] initWithFrame:self.view.bounds]];
+    self.sections = [self buildSections];
+    self.tableView = [[UITableView alloc] initWithFrame:self.view.bounds style:DYLiteTableStyle()];
+    self.tableView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    DYLiteStyleTableView(self.tableView);
+    self.tableView.dataSource = self;
+    self.tableView.delegate = self;
+    [self.tableView registerClass:[DYLiteGlassCell class] forCellReuseIdentifier:@"DYLiteCell"];
+    // Reuse group-page header shape via a synthetic group title.
+    DYLiteGroup *titleGroup = [DYLiteGroup groupWithTitle:self.title subtitle:nil symbolName:nil items:@[]];
+    DYLiteGroupViewController *tmp = [[DYLiteGroupViewController alloc] initWithGroup:titleGroup];
+    self.tableView.tableHeaderView = [tmp makePageHeaderForCategory:self];
+    [self.view addSubview:self.tableView];
+}
+- (void)viewWillAppear:(BOOL)animated {
+    [super viewWillAppear:animated];
+    [self.navigationController setNavigationBarHidden:YES animated:animated];
+    self.navigationController.interactivePopGestureRecognizer.enabled = YES;
+    self.navigationController.interactivePopGestureRecognizer.delegate = nil;
+    [self.tableView reloadData];
+}
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    CGFloat width = CGRectGetWidth(self.tableView.bounds);
+    UIView *header = self.tableView.tableHeaderView;
+    if (width > 0 && header && fabs(CGRectGetWidth(header.frame) - width) > 0.5) {
+        header.frame = CGRectMake(0, 0, width, 124);
+        self.tableView.tableHeaderView = header;
+    }
+}
+- (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView { return (NSInteger)self.sections.count; }
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return (NSInteger)[self.sections[(NSUInteger)section][@"entries"] count];
+}
+- (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
+    NSString *title = self.sections[(NSUInteger)section][@"title"];
+    return title.length ? title : nil;
+}
+- (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
+    if (self.categoryIndex == 2 && section == 1) {
+        return @"助手开关为提醒、台账与本地显示，不自动抢红包/福袋。";
+    }
+    return nil;
+}
+- (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
+    DYLiteStyleHeaderFooterView(view, YES);
+}
+- (void)tableView:(UITableView *)tableView willDisplayFooterView:(UIView *)view forSection:(NSInteger)section {
+    DYLiteStyleHeaderFooterView(view, NO);
+}
+- (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath { return 52.0; }
+- (DYLiteCategoryEntry *)entryAt:(NSIndexPath *)path {
+    return self.sections[(NSUInteger)path.section][@"entries"][(NSUInteger)path.row];
+}
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    DYLiteCategoryEntry *entry = [self entryAt:indexPath];
+    DYLiteGlassCell *cell = (DYLiteGlassCell *)[tableView dequeueReusableCellWithIdentifier:@"DYLiteCell" forIndexPath:indexPath];
+    cell.selectionStyle = entry.switchKey ? UITableViewCellSelectionStyleNone : UITableViewCellSelectionStyleDefault;
+    cell.textLabel.font = [UIFont systemFontOfSize:16.0];
+    cell.textLabel.text = entry.title;
+    cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(8, 16, 8, 16);
+    cell.imageView.image = DYLiteTileIcon(entry.symbolName ?: @"gearshape");
+    [cell applyCardPositionForRow:indexPath.row count:[self tableView:tableView numberOfRowsInSection:indexPath.section]];
+    if (entry.switchKey) {
+        DYLiteItem *item = DYLiteItemForKey(entry.switchKey);
+        UISwitch *toggle = [[UISwitch alloc] init];
+        toggle.on = DYLBool(entry.switchKey, item.defaultBool);
+        toggle.onTintColor = DYLiteAccentColor();
+        toggle.tintColor = [UIColor colorWithRed:0.827 green:0.839 blue:0.863 alpha:1.0];
+        toggle.thumbTintColor = [UIColor whiteColor];
+        toggle.accessibilityIdentifier = entry.switchKey;
+        [toggle addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
+        if (entry.tag) {
+            UIView *wrap = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 150, 31)];
+            UILabel *pill = [[UILabel alloc] init];
+            pill.text = entry.tag;
+            pill.font = [UIFont systemFontOfSize:12.0];
+            pill.textColor = [UIColor colorWithRed:0.310 green:0.341 blue:0.384 alpha:1.0];
+            pill.backgroundColor = [UIColor colorWithRed:0.933 green:0.941 blue:0.953 alpha:1.0];
+            pill.layer.cornerRadius = 10.0;
+            pill.clipsToBounds = YES;
+            pill.textAlignment = NSTextAlignmentCenter;
+            [pill sizeToFit];
+            pill.frame = CGRectMake(0, 5, CGRectGetWidth(pill.frame) + 20, 20);
+            toggle.frame = CGRectMake(CGRectGetWidth(pill.frame) + 12, 0, 51, 31);
+            wrap.frame = CGRectMake(0, 0, CGRectGetWidth(pill.frame) + 12 + 51, 31);
+            [wrap addSubview:pill];
+            [wrap addSubview:toggle];
+            cell.accessoryView = wrap;
+        } else {
+            cell.accessoryView = toggle;
+        }
+    } else {
+        cell.accessoryView = DYLiteTagChevronAccessory(entry.tag);
+    }
+    return cell;
+}
+- (void)switchChanged:(UISwitch *)sender {
+    NSString *key = sender.accessibilityIdentifier;
+    if (!key.length) return;
+    DYLSetBool(key, sender.isOn);
+    DYLPostSettingsChanged(key);
+}
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    DYLiteCategoryEntry *entry = [self entryAt:indexPath];
+    if (entry.switchKey) return;
+    if (entry.action) { entry.action(); return; }
+    if (entry.groupIndex >= 0) {
+        DYLiteGroup *g = DYLiteAllGroups()[(NSUInteger)entry.groupIndex];
+        [self.navigationController pushViewController:[[DYLiteGroupViewController alloc] initWithGroup:g] animated:YES];
+    }
+}
 @end
 
 #pragma mark - Root settings page
@@ -1445,6 +1846,7 @@ static void DYLiteStyleNavigationBar(UIViewController *viewController) {
     [self.navigationController setNavigationBarHidden:YES animated:animated];
     [self.heroFlowBorderView startAnimating];
     [self refreshAuthUI];
+    if (self.profileNameLabel) [self loadCurrentAccountProfile];
     [self.tableView reloadData];
     // Throttled inside DYLiteAuth; installs features once authorized.
     __weak typeof(self) weakSelf = self;
@@ -1624,7 +2026,7 @@ static id DYLiteCurrentLoginUser(void) {
     nameLabel.numberOfLines = 1;
     nameLabel.lineBreakMode = NSLineBreakByTruncatingTail;
     nameLabel.adjustsFontSizeToFitWidth = YES;
-    nameLabel.minimumScaleFactor = 0.7;
+    nameLabel.minimumScaleFactor = 0.85;
     nameLabel.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:nameLabel];
     self.profileNameLabel = nameLabel;
@@ -1689,6 +2091,7 @@ static id DYLiteCurrentLoginUser(void) {
     searchPill.layer.shadowOffset = CGSizeMake(0.0, 1.0);
     searchPill.translatesAutoresizingMaskIntoConstraints = NO;
     [container addSubview:searchPill];
+    searchPill.userInteractionEnabled = YES;
 
     UIImageView *searchIcon = [[UIImageView alloc] init];
     searchIcon.tintColor = [UIColor colorWithRed:0.420 green:0.447 blue:0.490 alpha:1.0]; // #6B727D
@@ -1704,7 +2107,7 @@ static id DYLiteCurrentLoginUser(void) {
     [searchPill addSubview:searchIcon];
 
     UITextField *searchField = [[UITextField alloc] init];
-    searchField.placeholder = @"搜索设置项";
+    searchField.attributedPlaceholder = [[NSAttributedString alloc] initWithString:@"搜索设置项" attributes:@{NSForegroundColorAttributeName: [UIColor colorWithRed:0.420 green:0.447 blue:0.490 alpha:1.0], NSFontAttributeName: [UIFont systemFontOfSize:16.0]}];
     searchField.font = [UIFont systemFontOfSize:16.0];
     searchField.textColor = DYLiteTextPrimaryColor();
     searchField.accessibilityLabel = @"搜索DYLite具体功能";
@@ -1718,10 +2121,15 @@ static id DYLiteCurrentLoginUser(void) {
     searchField.translatesAutoresizingMaskIntoConstraints = NO;
     [searchPill addSubview:searchField];
     self.featureSearch = searchField;
+    UITapGestureRecognizer *searchTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(searchPillTapped)];
+    [searchPill addGestureRecognizer:searchTap];
+    UITapGestureRecognizer *authTap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(authRowTapped)];
+    authLabel.userInteractionEnabled = YES;
+    [authLabel addGestureRecognizer:authTap];
 
     [NSLayoutConstraint activateConstraints:@[
         [backButton.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16.0],
-        [backButton.topAnchor constraintEqualToAnchor:container.topAnchor constant:8.0],
+        [backButton.topAnchor constraintEqualToAnchor:container.topAnchor constant:16.0],
         [backButton.widthAnchor constraintEqualToConstant:44.0],
         [backButton.heightAnchor constraintEqualToConstant:44.0],
         [avatar.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
@@ -1730,15 +2138,18 @@ static id DYLiteCurrentLoginUser(void) {
         [avatar.heightAnchor constraintEqualToConstant:84.0],
         [nameLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
         [nameLabel.topAnchor constraintEqualToAnchor:avatar.bottomAnchor constant:12.0],
+        [nameLabel.heightAnchor constraintEqualToConstant:28.0],
         [nameLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:24.0],
         [nameLabel.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-24.0],
         [idLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor],
         [idLabel.topAnchor constraintEqualToAnchor:nameLabel.bottomAnchor constant:2.0],
+        [idLabel.heightAnchor constraintEqualToConstant:20.0],
         [idLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:24.0],
         [idLabel.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-24.0],
         [authLabel.centerXAnchor constraintEqualToAnchor:container.centerXAnchor constant:7.0],
         [authLabel.topAnchor constraintEqualToAnchor:idLabel.bottomAnchor constant:6.0],
-        [authLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:32.0],
+        [authLabel.heightAnchor constraintEqualToConstant:18.0],
+        [authLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:container.leadingAnchor constant:24.0],
         [authLabel.trailingAnchor constraintLessThanOrEqualToAnchor:container.trailingAnchor constant:-24.0],
         [authDot.trailingAnchor constraintEqualToAnchor:authLabel.leadingAnchor constant:-6.0],
         [authDot.centerYAnchor constraintEqualToAnchor:authLabel.centerYAnchor],
@@ -1753,12 +2164,12 @@ static id DYLiteCurrentLoginUser(void) {
         [skeletonAvatar.widthAnchor constraintEqualToConstant:84.0],
         [skeletonAvatar.heightAnchor constraintEqualToConstant:84.0],
         [skeletonName.centerXAnchor constraintEqualToAnchor:skeleton.centerXAnchor],
-        [skeletonName.topAnchor constraintEqualToAnchor:skeletonAvatar.bottomAnchor constant:14.0],
-        [skeletonName.widthAnchor constraintEqualToConstant:120.0],
+        [skeletonName.centerYAnchor constraintEqualToAnchor:nameLabel.centerYAnchor],
+        [skeletonName.widthAnchor constraintEqualToConstant:96.0],
         [skeletonName.heightAnchor constraintEqualToConstant:16.0],
         [skeletonID.centerXAnchor constraintEqualToAnchor:skeleton.centerXAnchor],
-        [skeletonID.topAnchor constraintEqualToAnchor:skeletonName.bottomAnchor constant:8.0],
-        [skeletonID.widthAnchor constraintEqualToConstant:160.0],
+        [skeletonID.centerYAnchor constraintEqualToAnchor:idLabel.centerYAnchor],
+        [skeletonID.widthAnchor constraintEqualToConstant:120.0],
         [skeletonID.heightAnchor constraintEqualToConstant:12.0],
         [searchPill.leadingAnchor constraintEqualToAnchor:container.leadingAnchor constant:16.0],
         [searchPill.trailingAnchor constraintEqualToAnchor:container.trailingAnchor constant:-16.0],
@@ -1778,17 +2189,19 @@ static id DYLiteCurrentLoginUser(void) {
     return container;
 }
 
+- (void)searchPillTapped { [self.featureSearch becomeFirstResponder]; }
 - (void)refreshAuthUI {
     BOOL authorized = [DYLiteAuth isAuthorized];
     self.authDotView.backgroundColor = authorized
         ? DYLiteAccentColor()
         : [UIColor colorWithRed:0.702 green:0.722 blue:0.757 alpha:1.0];
-    self.authPillLabel.text = authorized
-        ? @"已授权 · v1.0.0"
-        : @"未授权 · 关注作者解锁 · v1.0.0";
-    self.authPillLabel.textColor = authorized
-        ? DYLiteAccentColor()
-        : DYLiteTextSecondaryColor();
+    NSString *status = authorized ? @"已授权" : @"未授权";
+    NSString *suffix = authorized ? @" · 已关注作者 · v1.0.0" : @" · 关注作者解锁 · v1.0.0";
+    NSMutableAttributedString *authText = [[NSMutableAttributedString alloc] initWithString:[status stringByAppendingString:suffix]];
+    [authText addAttribute:NSForegroundColorAttributeName value:(authorized ? DYLiteAccentColor() : DYLiteTextSecondaryColor()) range:NSMakeRange(0, status.length)];
+    [authText addAttribute:NSForegroundColorAttributeName value:DYLiteTextSecondaryColor() range:NSMakeRange(status.length, suffix.length)];
+    [authText addAttribute:NSFontAttributeName value:[UIFont systemFontOfSize:13.0] range:NSMakeRange(0, authText.length)];
+    self.authPillLabel.attributedText = authText;
 }
 
 - (void)finishProfileLoading {
@@ -1807,8 +2220,9 @@ static id DYLiteCurrentLoginUser(void) {
         UIImageSymbolConfiguration *configuration =
             [UIImageSymbolConfiguration configurationWithPointSize:40.0
                                                             weight:UIImageSymbolWeightRegular];
+        self.profileAvatarView.contentMode = UIViewContentModeCenter;
         self.profileAvatarView.image =
-            [UIImage systemImageNamed:@"person.crop.circle.fill"
+            [UIImage systemImageNamed:@"person"
                     withConfiguration:configuration];
     }
     self.profileNameLabel.text = @"未登录";
@@ -1819,6 +2233,7 @@ static id DYLiteCurrentLoginUser(void) {
 
 - (void)loadCurrentAccountProfile {
     NSUInteger generation = ++self.profileLoadGeneration;
+    if (self.profileNameLabel.text.length) self.profileSkeletonView.hidden = YES;
     // Skeleton pulse while resolving.
     self.profileSkeletonView.alpha = 1.0;
     [UIView animateWithDuration:0.7
@@ -1886,7 +2301,7 @@ static id DYLiteCurrentLoginUser(void) {
                 [UIImageSymbolConfiguration configurationWithPointSize:40.0
                                                                 weight:UIImageSymbolWeightRegular];
             self.profileAvatarView.image =
-                [UIImage systemImageNamed:@"person.crop.circle.fill"
+                [UIImage systemImageNamed:@"person"
                         withConfiguration:configuration];
         }
         return;
@@ -1914,6 +2329,7 @@ static id DYLiteCurrentLoginUser(void) {
                 typeof(self) strongSelf = weakSelf;
                 if (!strongSelf || generation != strongSelf.profileLoadGeneration) return;
                 if (image) {
+                    strongSelf.profileAvatarView.contentMode = UIViewContentModeScaleAspectFill;
                     strongSelf.profileAvatarView.image = image;
                 } else {
                     [strongSelf loadProfileAvatarFromURLs:urls
@@ -1928,23 +2344,22 @@ static id DYLiteCurrentLoginUser(void) {
 
 #pragma mark Search
 
-- (NSArray<DYLiteGroup *> *)filteredGroups {
-    NSString *query = self.featureQuery ?: @"";
-    if (query.length == 0) return @[];
-    NSMutableArray<DYLiteGroup *> *result = [NSMutableArray array];
+- (NSArray<NSDictionary *> *)filteredItems {
+    NSString *query = [self.featureQuery stringByTrimmingCharactersInSet:
+        [NSCharacterSet whitespaceAndNewlineCharacterSet]] ?: @"";
+    if (!query.length) return @[];
+    NSMutableArray<NSDictionary *> *result = [NSMutableArray array];
     for (DYLiteGroup *group in DYLiteAllGroups()) {
-        BOOL hit = [group.title rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound ||
-                   [(group.subtitle ?: @"") rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound;
-        if (!hit) {
-            for (DYLiteItem *item in group.items) {
-                if ([(item.title ?: @"") rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound) { hit = YES; break; }
+        for (DYLiteItem *item in group.items) {
+            if ([(item.title ?: @"") rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound ||
+                [(group.title ?: @"") rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound) {
+                [result addObject:@{@"group": group, @"item": item}];
+                if (result.count >= 200) return result;
             }
         }
-        if (hit) [result addObject:group];
     }
     return result;
 }
-
 - (void)featureSearchChanged:(UITextField *)field {
     self.featureQuery = field.text;
     [self.tableView reloadData];
@@ -1959,148 +2374,78 @@ static id DYLiteCurrentLoginUser(void) {
     return YES;
 }
 
-#pragma mark Data source
+#pragma mark Data source (new HTML: 官方社群 / 功能 / 服务)
 
-// Category sections over DYLiteAllGroups(), in the original group order:
-// every group keeps its row, title, subtitle, icon and destination; only
-// the section grouping/header/footer presentation changes. The last
-// category absorbs any groups beyond the known thirteen so no entry can
-// be dropped if the group list grows.
-- (NSArray<NSDictionary *> *)rootSections {
-    NSUInteger groupCount = DYLiteAllGroups().count;
-    NSArray<NSDictionary *> *specs = @[
-        @{@"title": @"视觉与美化", @"footer": @"", @"location": @0, @"length": @1},
-        @{@"title": @"工具与下载", @"footer": @"", @"location": @1, @"length": @1},
-        @{@"title": @"净化", @"footer": @"", @"location": @2, @"length": @1},
-        @{@"title": @"服务", @"footer": @"", @"location": @3, @"length": @1},
-        @{@"title": @"直播、媒体与播放",
-          @"footer": @"",
-          @"location": @4, @"length": @3},
-        @{@"title": @"社交与工具",
-          @"footer": @"",
-          @"location": @7, @"length": @2},
-        @{@"title": @"外观与样式",
-          @"footer": @"",
-          @"location": @9, @"length": @3},
-        @{@"title": @"全部功能",
-          @"footer": @"对照补齐面板与散项开关都在这一组。",
-          @"location": @12,
-          @"length": @(groupCount > 12 ? groupCount - 12 : 0)},
-    ];
-    NSMutableArray<NSDictionary *> *sections = [NSMutableArray array];
-    for (NSDictionary *spec in specs) {
-        NSUInteger location = [spec[@"location"] unsignedIntegerValue];
-        NSUInteger length = [spec[@"length"] unsignedIntegerValue];
-        if (location >= groupCount) continue;
-        length = MIN(length, groupCount - location);
-        if (length == 0) continue;
-        [sections addObject:@{
-            @"title": spec[@"title"],
-            @"footer": spec[@"footer"],
-            @"range": [NSValue valueWithRange:NSMakeRange(location, length)],
-        }];
-    }
-    return sections;
+- (BOOL)isSearching {
+    return [[self.featureQuery stringByTrimmingCharactersInSet:
+        [NSCharacterSet whitespaceAndNewlineCharacterSet]] length] > 0;
 }
-
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
-    if (self.featureQuery.length) return 1; // Search results.
-    return (NSInteger)[self rootSections].count + 1; // Categories, then authorization.
+    return [self isSearching] ? 1 : 3;
 }
-
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
-    if (self.featureQuery.length) return (NSInteger)[self filteredGroups].count;
-    NSArray<NSDictionary *> *sections = [self rootSections];
-    if (section < (NSInteger)sections.count) {
-        return (NSInteger)[sections[(NSUInteger)section][@"range"] rangeValue].length;
-    }
-    return 1;
+    if ([self isSearching]) return (NSInteger)[self filteredItems].count;
+    if (section == 0) return 1;
+    if (section == 1) return 6;
+    return 3; // 检查更新 / 关于 / 授权状态
 }
-
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
-    if (self.featureQuery.length) return @"搜索结果";
-    NSArray<NSDictionary *> *sections = [self rootSections];
-    if (section < (NSInteger)sections.count) {
-        return sections[(NSUInteger)section][@"title"];
-    }
-    return @"授权";
+    if ([self isSearching]) return @"搜索结果";
+    return @[@"官方社群", @"功能", @"服务"][(NSUInteger)section];
 }
-
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {
-    if (self.featureQuery.length) return [self filteredGroups].count ? nil : @"没有匹配的功能，换个关键词试试。";
-    NSArray<NSDictionary *> *sections = [self rootSections];
-    if (section < (NSInteger)sections.count) {
-        NSString *footer = sections[(NSUInteger)section][@"footer"];
-        return footer.length > 0 ? footer : nil;
-    }
-    return @"关注作者后解锁全部功能，授权状态会在进入页面时自动校验。";
+    if ([self isSearching] && ![self filteredItems].count) return @"没有匹配的功能，换个关键词试试。";
+    return nil;
 }
-
-- (void)tableView:(UITableView *)tableView
-    willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
+- (void)tableView:(UITableView *)tableView willDisplayHeaderView:(UIView *)view forSection:(NSInteger)section {
     DYLiteStyleHeaderFooterView(view, YES);
 }
-
-- (void)tableView:(UITableView *)tableView
-    willDisplayFooterView:(UIView *)view forSection:(NSInteger)section {
+- (void)tableView:(UITableView *)tableView willDisplayFooterView:(UIView *)view forSection:(NSInteger)section {
     DYLiteStyleHeaderFooterView(view, NO);
 }
-
-- (DYLiteGroup *)groupForIndexPath:(NSIndexPath *)indexPath {
-    if (self.featureQuery.length) {
-        NSArray<DYLiteGroup *> *filtered = [self filteredGroups];
-        return indexPath.row < (NSInteger)filtered.count ? filtered[(NSUInteger)indexPath.row] : nil;
-    }
-    NSArray<NSDictionary *> *sections = [self rootSections];
-    if (indexPath.section >= (NSInteger)sections.count) return nil;
-    NSRange range = [sections[(NSUInteger)indexPath.section][@"range"] rangeValue];
-    NSUInteger groupIndex = range.location + (NSUInteger)indexPath.row;
-    if (groupIndex >= DYLiteAllGroups().count) return nil;
-    return DYLiteAllGroups()[groupIndex];
-}
-
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
-    return 52.0; // HTML .row
+    return 52.0;
 }
-
 - (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
-    DYLiteGlassCell *cell = (DYLiteGlassCell *)[tableView dequeueReusableCellWithIdentifier:@"DYLiteCell"
-                                                            forIndexPath:indexPath];
+    DYLiteGlassCell *cell = (DYLiteGlassCell *)[tableView dequeueReusableCellWithIdentifier:@"DYLiteCell" forIndexPath:indexPath];
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
     cell.accessoryType = UITableViewCellAccessoryNone;
-    cell.textLabel.font = [UIFont systemFontOfSize:16.0]; // HTML .t
+    cell.textLabel.font = [UIFont systemFontOfSize:16.0];
     cell.detailTextLabel.text = nil;
+    cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(8, 16, 8, 16);
     [cell applyCardPositionForRow:indexPath.row
-                            count:[self tableView:tableView
-                          numberOfRowsInSection:indexPath.section]];
-
-    DYLiteGroup *group = [self groupForIndexPath:indexPath];
-    if (group) {
-        cell.textLabel.text = group.title;
-        NSUInteger onCount = 0, switchCount = 0;
-        for (DYLiteItem *item in group.items) {
-            if (item.kind == DYLiteItemKindSwitch) {
-                switchCount++;
-                if (DYLBool(item.key, item.defaultBool)) onCount++;
-            }
-        }
-        if (self.featureQuery.length) {
-            for (DYLiteItem *item in group.items) {
-                if ([(item.title ?: @"") rangeOfString:self.featureQuery options:NSCaseInsensitiveSearch].location != NSNotFound) {
-                    cell.textLabel.text = [NSString stringWithFormat:@"%@ › %@", group.title, item.title];
-                    break;
-                }
-            }
-        }
-        cell.contentView.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(8, 16, 8, 16);
-        cell.imageView.image = DYLiteTileIcon(group.symbolName);
+                            count:[self tableView:tableView numberOfRowsInSection:indexPath.section]];
+    if ([self isSearching]) {
+        NSDictionary *hit = [self filteredItems][(NSUInteger)indexPath.row];
+        DYLiteGroup *group = hit[@"group"];
+        DYLiteItem *item = hit[@"item"];
+        cell.textLabel.text = item.title;
+        cell.imageView.image = DYLiteTileIcon(group.symbolName ?: @"gearshape");
+        cell.accessoryView = DYLiteTagChevronAccessory(group.title);
+        return cell;
+    }
+    if (indexPath.section == 0) {
+        cell.textLabel.text = @"交流与支持";
+        cell.imageView.image = DYLiteTileIcon(@"bubble.left.and.bubble.right");
+        cell.accessoryView = DYLiteTagChevronAccessory(@"官方群 / 赞助");
+    } else if (indexPath.section == 1) {
+        NSUInteger i = (NSUInteger)indexPath.row;
+        cell.textLabel.text = DYLiteCategoryTitles()[i];
+        cell.imageView.image = DYLiteTileIcon(DYLiteCategorySymbols()[i]);
         cell.accessoryView = DYLiteTagChevronAccessory(
-            onCount ? [NSString stringWithFormat:@"已开启 %lu", (unsigned long)onCount] : nil);
+            [NSString stringWithFormat:@"%@ 项", DYLiteCategoryCounts()[i]]);
+    } else if (indexPath.row == 0) {
+        cell.textLabel.text = @"检查更新";
+        cell.imageView.image = DYLiteTileIcon(@"arrow.clockwise");
+        cell.accessoryView = DYLiteTagChevronAccessory(@"v1.0.0");
+    } else if (indexPath.row == 1) {
+        cell.textLabel.text = @"关于 DYLite";
+        cell.imageView.image = DYLiteTileIcon(@"info.circle");
+        cell.accessoryView = DYLiteTagChevronAccessory(nil);
     } else {
         BOOL authorized = [DYLiteAuth isAuthorized];
         cell.textLabel.text = [DYLiteAuth authRowTitle];
-        cell.imageView.image = DYLiteTileIcon(
-            authorized ? @"checkmark.shield" : @"person.badge.plus");
+        cell.imageView.image = DYLiteTileIcon(authorized ? @"checkmark.shield" : @"person.badge.plus");
         cell.accessoryView = DYLiteTagChevronAccessory(@"v1.0.0");
     }
     return cell;
@@ -2110,13 +2455,31 @@ static id DYLiteCurrentLoginUser(void) {
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    DYLiteGroup *group = [self groupForIndexPath:indexPath];
-    if (group) {
-        DYLiteGroupViewController *page = [[DYLiteGroupViewController alloc] initWithGroup:group];
-        [self.navigationController pushViewController:page animated:YES];
+    [self.featureSearch resignFirstResponder];
+    if ([self isSearching]) {
+        NSDictionary *hit = [self filteredItems][(NSUInteger)indexPath.row];
+        DYLiteGroup *group = hit[@"group"];
+        DYLiteItem *item = hit[@"item"];
+        [self.navigationController pushViewController:
+            [[DYLiteGroupViewController alloc] initWithGroup:group highlightTitle:item.title] animated:YES];
         return;
     }
-    [self authRowTapped];
+    if (indexPath.section == 0) {
+        DYLiteServicesPresentMenu();
+    } else if (indexPath.section == 1) {
+        [self.navigationController pushViewController:
+            [[DYLiteCategoryViewController alloc] initWithCategoryIndex:indexPath.row] animated:YES];
+    } else if (indexPath.row == 0) {
+        DYLiteServicesPresentMenu();
+    } else if (indexPath.row == 1) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"关于 DYLite"
+            message:@"DYLite v1.0.0\n自己写的抖音界面增强插件。关注作者解锁全部功能。"
+            preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"好" style:UIAlertActionStyleCancel handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+    } else {
+        [self authRowTapped];
+    }
 }
 
 - (void)authRowTapped {
@@ -2129,7 +2492,6 @@ static id DYLiteCurrentLoginUser(void) {
         }];
         return;
     }
-    // Explicit user tap: follow the author through the host service.
     [DYLiteAuth followAuthorWithCompletion:^(BOOL success, NSError *error) {
         __strong typeof(weakSelf) strongSelf = weakSelf;
         if (!strongSelf) return;
