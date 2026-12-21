@@ -28,6 +28,16 @@
 #import "DYLiteExtraDYYY.h"
 #import "DYLiteExtraMedia.h"
 #import "DYLiteExtraTools.h"
+#import "DYLiteXuuZEntry.h"
+#import "DYLiteXuuZSecret.h"
+#import "DYLiteXuuZVoice.h"
+#import "DYLiteXuuZReply.h"
+#import "DYLiteXuuZDisplay.h"
+#import "DYLiteXuuZComment.h"
+#import "DYLiteXuuZPlayback.h"
+#import "DYLiteXuuZChat.h"
+#import "DYLiteXuuZMedia.h"
+#import "DYLiteXuuZConfig.h"
 
 #pragma mark - Models
 
@@ -654,6 +664,44 @@ static NSArray<DYLiteGroup *> *DYLiteAllGroups(void) {
                 [DYLiteItem textItemWithKey:@"gap.social.comment.toolbarOrder" title:@"评论工具栏顺序"],
                 [DYLiteItem textItemWithKey:@"gap.social.social.specialList" title:@"特别关注名单(补齐)"],
                 [DYLiteItem textItemWithKey:@"live.danmakuColor" title:@"弹幕颜色"],
+            ]],
+            [DYLiteGroup groupWithTitle:@"抖音助手对照"
+                               subtitle:@"XuuZ 2.3.4 功能对照补齐，默认关"
+                             symbolName:@"wand.and.stars"
+                                  items:@[
+                [DYLiteItem switchItemWithKey:@"xuuz.entry.longPressVideo" title:@"长按视频调出设置"],
+                [DYLiteItem switchItemWithKey:@"xuuz.entry.chatPlus" title:@"聊天长按+快捷面板"],
+                [DYLiteItem switchItemWithKey:@"xuuz.entry.longPressMessageTab" title:@"长按消息调出关键词回复"],
+                [DYLiteItem switchItemWithKey:@"xuuz.entry.longPressMeTab" title:@"长按我调出设置"],
+                [DYLiteItem switchItemWithKey:@"xuuz.secret.enabled" title:@"密友隐藏聊天"],
+                [DYLiteItem textItemWithKey:@"xuuz.secret.names" title:@"密友名单(逗号分隔)"],
+                [DYLiteItem textItemWithKey:@"xuuz.secret.password" title:@"密友解锁密码(本地)"],
+                [DYLiteItem actionItemWithTitle:@"密友管理" action:^{ DYLiteXuuZSecretPresentManager(); }],
+                [DYLiteItem switchItemWithKey:@"xuuz.voice.random" title:@"随机语音"],
+                [DYLiteItem switchItemWithKey:@"xuuz.voice.liveDanmaku" title:@"直播语音弹幕"],
+                [DYLiteItem actionItemWithTitle:@"文字转语音/语音包" action:^{ DYLiteXuuZVoicePresentPanel(); }],
+                [DYLiteItem switchItemWithKey:@"xuuz.reply.enabled" title:@"关键词回复草稿(手动发送)"],
+                [DYLiteItem actionItemWithTitle:@"关键词回复配置" action:^{ DYLiteXuuZReplyPresentPanel(); }],
+                [DYLiteItem switchItemWithKey:@"xuuz.display.sparkDays" title:@"火花天数本地显示"],
+                [DYLiteItem sliderItemWithKey:@"xuuz.display.sparkDaysValue" title:@"火花天数显示值" min:0 max:9999 defaultValue:0],
+                [DYLiteItem switchItemWithKey:@"xuuz.display.fansLevel" title:@"粉丝团等级本地显示"],
+                [DYLiteItem sliderItemWithKey:@"xuuz.display.fansLevelValue" title:@"粉丝团等级显示值" min:0 max:99 defaultValue:0],
+                [DYLiteItem switchItemWithKey:@"xuuz.comment.enabled" title:@"评论颜色总开关"],
+                [DYLiteItem switchItemWithKey:@"xuuz.comment.bluePresets" title:@"多类型蓝字预设"],
+                [DYLiteItem switchItemWithKey:@"xuuz.comment.colorPreview" title:@"评论字体颜色预览"],
+                [DYLiteItem switchItemWithKey:@"xuuz.comment.confirmBeforeSend" title:@"评论发送前确认"],
+                [DYLiteItem actionItemWithTitle:@"评论颜色面板" action:^{ DYLiteXuuZCommentPresentPanel(); }],
+                [DYLiteItem switchItemWithKey:@"xuuz.play.noAutoLive" title:@"禁止自动进直播间"],
+                [DYLiteItem switchItemWithKey:@"xuuz.play.noProfileShop" title:@"禁止资料页自动橱窗"],
+                [DYLiteItem switchItemWithKey:@"xuuz.play.hideLiveClose" title:@"隐藏直播间关闭按钮"],
+                [DYLiteItem switchItemWithKey:@"xuuz.play.hideClearExit" title:@"隐藏退出清屏按钮"],
+                [DYLiteItem switchItemWithKey:@"xuuz.play.hqSaveHint" title:@"保存高画质提示"],
+                [DYLiteItem switchItemWithKey:@"xuuz.chat.enabled" title:@"聊天小工具"],
+                [DYLiteItem actionItemWithTitle:@"骰子猜拳/卡片配置" action:^{ DYLiteXuuZChatPresentPanel(); }],
+                [DYLiteItem switchItemWithKey:@"xuuz.media.batchImages" title:@"一键下载全部图片"],
+                [DYLiteItem actionItemWithTitle:@"批量图片/失败重试" action:^{ DYLiteXuuZMediaPresentPanel(); }],
+                [DYLiteItem switchItemWithKey:@"xuuz.config.enabled" title:@"设置导出恢复/图标映射"],
+                [DYLiteItem actionItemWithTitle:@"配置导出恢复面板" action:^{ DYLiteXuuZConfigPresentPanel(); }],
             ]],
         ];
     });

@@ -55,6 +55,16 @@
 #import "DYLiteFixCopyBio.h"
 #import "DYLiteFixCopyDesc.h"
 #import "DYLiteFixCopyMusic.h"
+#import "DYLiteXuuZEntry.h"
+#import "DYLiteXuuZSecret.h"
+#import "DYLiteXuuZVoice.h"
+#import "DYLiteXuuZReply.h"
+#import "DYLiteXuuZDisplay.h"
+#import "DYLiteXuuZComment.h"
+#import "DYLiteXuuZPlayback.h"
+#import "DYLiteXuuZChat.h"
+#import "DYLiteXuuZMedia.h"
+#import "DYLiteXuuZConfig.h"
 
 static NSString * const kDYLSettingsIdentifier = @"DYLite.Settings";
 static const NSInteger kDYLSettingsCellType = 26;
@@ -700,6 +710,16 @@ static void DYLiteInstallEntry(void) {
     DYLRegisterFeatureInstaller(@"fixCopyBio", ^{ DYLiteFixCopyBioInstall(); });
     DYLRegisterFeatureInstaller(@"fixCopyDesc", ^{ DYLiteFixCopyDescInstall(); });
     DYLRegisterFeatureInstaller(@"fixCopyMusic", ^{ DYLiteFixCopyMusicInstall(); });
+    DYLRegisterFeatureInstaller(@"xuuzEntry", ^{ DYLiteXuuZEntryInstall(); });
+    DYLRegisterFeatureInstaller(@"xuuzSecret", ^{ DYLiteXuuZSecretInstall(); });
+    DYLRegisterFeatureInstaller(@"xuuzVoice", ^{ DYLiteXuuZVoiceInstall(); });
+    DYLRegisterFeatureInstaller(@"xuuzReply", ^{ DYLiteXuuZReplyInstall(); });
+    DYLRegisterFeatureInstaller(@"xuuzDisplay", ^{ DYLiteXuuZDisplayInstall(); });
+    DYLRegisterFeatureInstaller(@"xuuzComment", ^{ DYLiteXuuZCommentInstall(); });
+    DYLRegisterFeatureInstaller(@"xuuzPlayback", ^{ DYLiteXuuZPlaybackInstall(); });
+    DYLRegisterFeatureInstaller(@"xuuzChat", ^{ DYLiteXuuZChatInstall(); });
+    DYLRegisterFeatureInstaller(@"xuuzMedia", ^{ DYLiteXuuZMediaInstall(); });
+    DYLRegisterFeatureInstaller(@"xuuzConfig", ^{ DYLiteXuuZConfigInstall(); });
     @autoreleasepool {
         if (DYLiteIsHostApp()) {
             DYLiteInstallEntry();
