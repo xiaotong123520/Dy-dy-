@@ -1,24 +1,18 @@
-TARGET := iphone:clang:latest:14.0
-ARCHS := arm64 arm64e
-INSTALL_TARGET_PROCESSES := Aweme
-
-include $(THEOS)/makefiles/common.mk
-
-TWEAK_NAME := DYNext
-DYNext_FILES := Sources/DYNext.x \
-    Sources/Core/DYConfiguration.m \
-    Sources/Core/DYLicenseManager.m \
-    Sources/Core/DYModuleRegistry.m \
-    Sources/Modules/DYNetworkAudit.m \
-    Sources/Modules/DYThemeModule.xm \
-    Sources/Modules/DYAppearanceModule.xm \
-    Sources/Modules/DYCommentCopyModule.xm \
-    Sources/Modules/DYContentFilterModule.xm
-DYNext_CFLAGS := -fobjc-arc -Wall -Wextra -Werror=return-type
-DYNext_FRAMEWORKS := Foundation UIKit Security
-DYNext_LOGOS_DEFAULT_GENERATOR := internal
-
-include $(THEOS_MAKE_PATH)/tweak.mk
-
-SUBPROJECTS += Preferences
-include $(THEOS_MAKE_PATH)/aggregate.mk
+# glass-assistant branch only: build GlassAssistant IPA via existing Dy-dy- workflow.
+# Does not affect main/DYLite (this Makefile lives only on glass-assistant branch).
+.PHONY: clean package
+clean:
+	rm -rf packages glass-assistant/.build
+package:
+	set -e; cd glass-assistant; \
+	command -v xcodegen >/dev/null || brew install xcodegen; \
+	if [ ! -f Assets.xcassets/AppIcon.appiconset/AppIcon.png ]; then swift make_icon.swift Assets.xcassets/AppIcon.appiconset/AppIcon.png; fi; \
+	python3 ../gen_icons.py; \
+	xcodegen generate; \
+	xcodebuild -project QQGlassHelper.xcodeproj -scheme QQGlassHelper -sdk iphoneos -configuration Release -destination 'generic/platform=iOS' -derivedDataPath .build/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build; \
+	mkdir -p ../packages Payload; \
+	rm -rf Payload/QQGlassHelper.app; \
+	ditto --noextattr --noqtn .build/DerivedData/Build/Products/Release-iphoneos/QQGlassHelper.app Payload/QQGlassHelper.app; \
+	rm -rf Payload/QQGlassHelper.app/_CodeSignature; \
+	zip -qry ../packages/GlassAssistant-unsigned.deb Payload; \
+	ls -lh ../packages/
